@@ -17,12 +17,13 @@ const W = ROOM.width, L = ROOM.length, H = ROOM.height;
 const CENTER = new THREE.Vector3(W / 2, 0.9, L / 2);
 
 // ------------------------------------------------------------------ state
-const S = { view: 'walk', light: 'evening', gear: 'mockup', sizes: false, checks: false, eye: 1.65, sizesByView: { walk: false, orbit: false, plan: true } };
+const S = { view: 'walk', light: 'evening', gear: 'four', sizes: false, checks: false, eye: 1.65, sizesByView: { walk: false, orbit: false, plan: true } };
 (function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (['walk', 'orbit', 'plan'].includes(h.get('view'))) S.view = h.get('view');
   if (['evening', 'day', 'disco'].includes(h.get('light'))) S.light = h.get('light');
   if (PRESETS[h.get('gear')]) S.gear = h.get('gear');
+  if (S.gear === 'fourtt') S.gear = 'four'; // the full set no longer fits the shorter counter
   if (h.get('sizes') === '1') S.sizesByView[S.view] = true;
 })();
 function writeHash() {
@@ -34,21 +35,21 @@ function writeHash() {
 // wb and sat are the camera white balance and saturation, matched to the mockups' measured colour.
 const LIGHTS = {
   evening: {
-    exposure: 1.5, planExposure: 1.4, wb: [0.79, 1, 1.55], sat: 0.7, env: 1.0, sun: 0, sky: ['#7d93b8', 3], window: 'night', windowGain: 0.5,
+    exposure: 1.42, planExposure: 1.6, wb: [0.84, 1, 1.34], sat: 0.78, satHi: 0.85, vib: [0.6, 0.9], hot: [0.8, 2.0], env: 1.0, sun: 0, sky: ['#ffd2a0', 4], window: 'day', windowGain: 0.42, windowTint: '#ffd7a0',
     lamp: 3.2, opal: 0.35, lantern: 3.2, ledUp: 120, ledDown: 70, neon: 22, pin: 0,
-    glow: { lampGlow: 2.6, paper: 0.7, opal: 1.6, led: 2.6, neon: 1.3, amp: 0.7, screen: 0.8, rackFront: 1.0, rackGlow: 0.55, jog: 0.15, wired: 0.08, wash: 0.85 },
+    glow: { lampGlow: 2.6, paper: 0.7, opal: 1.6, led: 2.6, neon: 3.4, neonCore: 2.8, amp: 0.7, screen: 0.8, rackFront: 0.7, rackGlow: 0.0, jog: 1.2, wired: 0.35, wash: 0.85, ball: 0.2 },
     disco: 0.0, beam: false, spin: 0,
   },
   day: {
-    exposure: 0.46, planExposure: 0.57, bloomT: 2.0, wb: [1.06, 1, 0.88], sat: 1.12, env: 1.0, sun: 700, sky: ['#e2ecff', 42], window: 'day', windowGain: 1.0,
-    lamp: 1.6, opal: 0.2, lantern: 1.3, ledUp: 60, ledDown: 30, neon: 10, pin: 0,
-    glow: { lampGlow: 1.3, paper: 0.6, opal: 0.9, led: 2.5, neon: 0.8, amp: 0.4, screen: 0.7, rackFront: 0.6, rackGlow: 0.3, jog: 0.1, wired: 0.6, wash: 0.35 },
+    exposure: 0.40, planExposure: 0.57, bloomT: 2.0, wb: [1.11, 1, 0.83], sat: 1.18, satHi: 0.9, env: 1.0, sun: 700, sky: ['#e2ecff', 42], window: 'day', windowGain: 1.0,
+    lamp: 1.6, opal: 0.2, lantern: 1.3, ledUp: 60, ledDown: 30, neon: 10, pin: 0, bounce: 6,
+    glow: { lampGlow: 1.3, paper: 0.6, opal: 0.9, led: 2.5, neon: 0.8, amp: 0.4, screen: 0.7, rackFront: 0.6, rackGlow: 0.05, jog: 0.8, wired: 0.6, wash: 0.35, ball: 0.1, ballEnv: 0.8, neonCore: 0.8 },
     disco: 0.5, beam: false, spin: 0,
   },
   disco: {
     exposure: 1.15, planExposure: 1.55, wb: [1, 1, 1], sat: 1, env: 0.9, sun: 0, sky: ['#6b7fa6', 1.5], window: 'night', windowGain: 0.35,
     lamp: 1.0, opal: 0.15, lantern: 1.2, ledUp: 45, ledDown: 25, neon: 18, pin: 60,
-    glow: { lampGlow: 1.0, paper: 0.55, opal: 0.8, led: 2, neon: 1.3, amp: 0.6, screen: 0.8, rackFront: 1.0, rackGlow: 0.5, jog: 0.15, wired: 0.05, wash: 0.5 },
+    glow: { lampGlow: 1.0, paper: 0.55, opal: 0.8, led: 2, neon: 1.3, amp: 0.6, screen: 0.8, rackFront: 1.0, rackGlow: 0.2, jog: 1.2, wired: 0.05, wash: 0.5, ball: 0.55, ballEnv: 1.3, neonCore: 1.3 },
     disco: 2.4, beam: true, spin: 0.35,
   },
 };
@@ -129,16 +130,18 @@ const grain = new ShaderPass(GrainShader);
 // Camera white balance and saturation, in linear light before tone mapping. A camera set for
 // warm bulbs keeps cream walls cream; without it, 2700 K light reads orange (measured against the mockups).
 const WBShader = {
-  uniforms: { tDiffuse: { value: null }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uSatHi: { value: 1 }, uVib: { value: new THREE.Vector2(0.55, 0.95) }, uHot: { value: new THREE.Vector2(1e3, 2e3) } },
   vertexShader: GrainShader.vertexShader,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 uGain; uniform float uSat; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 uGain; uniform float uSat; uniform float uSatHi; uniform vec2 uVib; uniform vec2 uHot; varying vec2 vUv;
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
-      c.rgb *= uGain;
+      float l0 = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      c.rgb *= mix(uGain, vec3(1.0), smoothstep(uHot.x, uHot.y, l0)); // glowing sources (neon, lamps) keep their own warm colour
       float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
       float mx = max(max(c.r, c.g), c.b), mn = min(min(c.r, c.g), c.b);
       float s = (mx - mn) / max(mx, 1e-4);
-      float k = mix(uSat, 1.0, smoothstep(0.55, 0.95, s)); // strong colours (lantern, rug, lamps) keep their punch
+      float k = mix(uSat, uSatHi, smoothstep(uVib.x, uVib.y, s)); // pale colours (cream walls) and strong ones (green paint, oak) get their own amount
+      k = mix(k, 1.0, smoothstep(0.8, 1.6, l)); // glowing lamp shades and strips stay amber
       c.rgb = max(mix(vec3(l), c.rgb, k), 0.0);
       gl_FragColor = c;
     }`,
@@ -153,10 +156,13 @@ function setBackground() {
   const inv = (y) => (y < 0.76 ? y : 0.0576 / (1 - Math.min(y, 0.99)) - 0.24 + 0.76) + 0.04; // undo NeutralToneMapping
   scene.background = new THREE.Color(inv(BG_OUT.r) / e / g.x, inv(BG_OUT.g) / e / g.y, inv(BG_OUT.b) / e / g.z);
 }
-function setWB(gain, sat) { // gains are normalised so white keeps its brightness
+function setWB(gain, sat, vib = [0.55, 0.95], satHi = 1) { // gains are normalised so white keeps its brightness
   const y = 0.2126 * gain[0] + 0.7152 * gain[1] + 0.0722 * gain[2];
   wb.uniforms.uGain.value.set(gain[0] / y, gain[1] / y, gain[2] / y);
   wb.uniforms.uSat.value = sat;
+  wb.uniforms.uSatHi.value = satHi;
+  const hot = LIGHTS[S.light]?.hot; wb.uniforms.uHot.value.set(hot ? hot[0] : 1e3, hot ? hot[1] : 2e3);
+  wb.uniforms.uVib.value.set(vib[0], vib[1]);
 }
 
 // ------------------------------------------------------------------ world
@@ -233,11 +239,11 @@ function applyLight(mode) {
   scene.environmentIntensity = P.env;
   for (const l of contents.lights) {
     const r = l.userData.role;
-    const v = { lamp: P.lamp, opal: P.opal, lantern: P.lantern, ledUp: P.ledUp, ledDown: P.ledDown, neon: P.neon, pin: P.pin }[r];
+    const v = { lamp: P.lamp, opal: P.opal, lantern: P.lantern, ledUp: P.ledUp, ledDown: P.ledDown, neon: P.neon, pin: P.pin, bounce: P.bounce }[r];
     l.intensity = v ?? 0;
     l.visible = l.intensity > 0;
   }
-  setWB(P.wb || [1, 1, 1], P.sat ?? 1);
+  setWB(P.wb || [1, 1, 1], P.sat ?? 1, P.vib, P.satHi ?? 1);
   setBackground();
   bloom.threshold = P.bloomT ?? 0.92; // daylight values run higher before exposure, so bloom starts later
   sun.intensity = P.sun; sun.visible = P.sun > 0;
@@ -248,6 +254,8 @@ function applyLight(mode) {
   M.opal.emissiveIntensity = g.opal;
   M.ledDiffuser.emissiveIntensity = g.led;
   M.neon.color.setScalar(g.neon);
+  M.neonCore.color.copy(M.neonCore.userData.base).multiplyScalar(g.neonCore ?? 1);
+  M.mirror.emissiveIntensity = g.ball ?? 0.18; M.mirror.envMapIntensity = g.ballEnv ?? 1; // a bright ball for the party, no white glare by day
   M.amp.emissiveIntensity = g.amp;
   M.screen.emissiveIntensity = g.screen;
   M.rackFront.emissiveIntensity = g.rackFront;
@@ -256,7 +264,7 @@ function applyLight(mode) {
   M.wiredGlass.emissiveIntensity = g.wired;
   M.ledWash.color.copy(M.ledWash.userData.base).multiplyScalar(g.wash);
   M.outside.map = P.window === 'day' ? M._tex.windowDay : M._tex.windowNight;
-  M.outside.color.setScalar(P.windowGain);
+  M.outside.color.set(P.windowTint || '#ffffff').multiplyScalar(P.windowGain);
   M.outside.needsUpdate = true;
   contents.discoOnly.forEach((o) => { o.visible = P.beam; });
   disco.uniforms.uDisco.value = P.disco;
@@ -275,6 +283,10 @@ function captureEnv() {
   const beams = contents.discoOnly.map((o) => o.visible); contents.discoOnly.forEach((o) => { o.visible = false; });
   const bg = scene.background; scene.background = new THREE.Color(0, 0, 0);
   const prevPlan = planFill.intensity; planFill.intensity = 0;
+  // The paper lantern hangs just over the capture point. Seen from below, its open, lit inside filled a big patch of the map
+  // and turned every glossy surface (the floor most of all) orange. Its own light still gives the real highlight.
+  const lanterns = []; scene.traverse((o) => { if (o.isMesh && o.visible && o.material === M.paper) lanterns.push(o); });
+  lanterns.forEach((o) => { o.visible = false; });
   for (let i = 0; i < 2; i++) {
     cubeCam.update(renderer, scene);
     const next = pmrem.fromCubemap(cubeRT.texture);
@@ -282,6 +294,7 @@ function captureEnv() {
     if (envRT) envRT.dispose();
     envRT = next;
   }
+  lanterns.forEach((o) => { o.visible = true; });
   planFill.intensity = prevPlan;
   scene.background = bg;
   contents.discoOnly.forEach((o, i) => { o.visible = beams[i]; });
@@ -306,7 +319,7 @@ planCtl.enabled = false;
 const walk = { x: 1.5, z: 3.0, yaw: 0, pitch: -0.06, keys: new Set(), joy: { x: 0, y: 0 } };
 const WALK_PRESETS = {
   door: { x: 1.42, z: 3.12, yaw: 0.04, pitch: -0.1, label: 'From the door' },
-  dj: { x: 0.98, z: 1.88, yaw: Math.PI / 2, pitch: -0.5, label: 'DJ spot' },
+  dj: { x: 0.98, z: 2.08, yaw: Math.PI / 2, pitch: -0.5, label: 'DJ spot' },
   window: { x: 1.5, z: 0.75, yaw: Math.PI, pitch: -0.08, label: 'From the window' },
   records: { x: 1.0, z: 1.3, yaw: -Math.PI / 2 + 0.1, pitch: -0.08, label: 'Records wall' },
 };
@@ -601,18 +614,30 @@ function renderChecks() {
 }
 
 // ------------------------------------------------------------------ UI
+// Gear line-ups: 2 or 4 decks, with or without the 2 turntables.
+// 4 decks plus turntables needs 2.87 m and the counter is 2.60 m, so turntables only go with 2 decks.
+const GEAR_KEY = { 2: 'ordered', '2tt': 'mockup', 4: 'four', '4tt': 'four' };
+function gearParts(g) { return { decks: g === 'four' || g === 'fourtt' ? '4' : '2', tt: g === 'mockup' || g === 'fourtt' }; }
+function syncGearUI() {
+  const p = gearParts(S.gear);
+  document.querySelectorAll('[data-k="decks"] button').forEach((x) => x.classList.toggle('on', x.dataset.v === p.decks));
+  $('#bTT').classList.toggle('on', p.tt);
+  $('#bTT').disabled = p.decks === '4';
+}
+function setGear(g) {
+  if (!g || g === S.gear) return;
+  S.gear = g; rebuildContents(); applyLight(S.light); applyView(S.view); syncGearUI();
+}
 const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 function setupUI() {
   document.querySelectorAll('.seg[data-k] button').forEach((b) => b.addEventListener('click', () => {
     const k = b.closest('.seg').dataset.k, v = b.dataset.v;
     if (k === 'view') applyView(v);
     if (k === 'light') applyLight(v);
-    if (k === 'gear' && v !== S.gear) {
-      S.gear = v; rebuildContents(); applyLight(S.light); applyView(S.view);
-      document.querySelectorAll('[data-k="gear"] button').forEach((x) => x.classList.toggle('on', x.dataset.v === v));
-    }
+    if (k === 'decks') setGear(GEAR_KEY[v + (gearParts(S.gear).tt ? 'tt' : '')]);
   }));
-  document.querySelectorAll('[data-k="gear"] button').forEach((x) => x.classList.toggle('on', x.dataset.v === S.gear));
+  $('#bTT').addEventListener('click', () => { const p = gearParts(S.gear); setGear(GEAR_KEY[p.decks + (p.tt ? '' : 'tt')]); });
+  syncGearUI();
   $('#bSizes').addEventListener('click', () => { S.sizesByView[S.view] = !S.sizes; setSizes(S.sizesByView[S.view]); });
   $('#bChecks').addEventListener('click', () => { S.checks = !S.checks; $('#checks').hidden = !S.checks; $('#bChecks').classList.toggle('on', S.checks); });
   document.querySelectorAll('#walkbar [data-p]').forEach((b) => b.addEventListener('click', () => goPreset(b.dataset.p)));
@@ -741,7 +766,7 @@ planCtl.addEventListener('change', () => { dirty = true; });
 // ------------------------------------------------------------------ hooks for QC shots
 window.dj = {
   S, LIGHTS, scene, renderer, bloom, gtao, grain, wb, setWB, M: () => M, lights: () => contents.lights, layout: () => layout,
-  view: (v) => applyView(v), light: (m) => applyLight(m), gear: (g) => { S.gear = g; rebuildContents(); applyLight(S.light); applyView(S.view); },
+  view: (v) => applyView(v), light: (m) => applyLight(m), gear: (g) => { S.gear = g; rebuildContents(); applyLight(S.light); applyView(S.view); syncGearUI(); },
   walkTo: (x, z, yaw, pitch, eye, hfov) => { Object.assign(walk, { x, z, yaw, pitch }); if (eye) S.eye = eye; walkHFov = hfov || 80; if (S.view !== 'walk') applyView('walk'); setWalkFov(); applyWalkCam(); dirty = true; },
   camAt: (p, t, fov) => {
     if (S.view !== 'orbit') applyView('orbit');

@@ -51,8 +51,10 @@ export const GEAR = {
 };
 
 export const PRESETS = {
-  ordered: { label: 'Ordered set', units: ['cdj', 'djm', 'cdj'], note: '2 x CDJ-3000X and a DJM-V10, as ordered (Nico, 23 Nov)' },
-  mockup: { label: 'Add turntables', units: ['tt', 'cdj', 'djm', 'cdj', 'tt'], note: 'The mockup line-up: the ordered set plus 2 Technics SL-1200MK7' },
+  ordered: { label: '2 decks', units: ['cdj', 'djm', 'cdj'], note: '2 x CDJ-3000X and a DJM-V10' },
+  mockup: { label: '2 decks + turntables', units: ['tt', 'cdj', 'djm', 'cdj', 'tt'], note: '2 x CDJ-3000X, a DJM-V10 and 2 Technics SL-1200MK7, the mockup line-up' },
+  four: { label: '4 decks', units: ['cdj', 'cdj', 'djm', 'cdj', 'cdj'], note: '4 x CDJ-3000X and a DJM-V10' },
+  fourtt: { label: '4 decks + turntables', units: ['tt', 'cdj', 'cdj', 'djm', 'cdj', 'cdj', 'tt'], note: '4 x CDJ-3000X, a DJM-V10 and 2 Technics SL-1200MK7' },
 };
 
 export const COUNTER = { depth: 0.62, top: 0.95, thick: 0.04, gap: 0.025, frontSetback: 0.03 };
@@ -86,14 +88,16 @@ export function buildLayout(presetKey = 'ordered') {
   const add = (it) => { items.push(it); return it; };
 
   // ---------------------------------------------------------------- counter
-  const cz0 = R.pier.z1, cz1 = R.length, clen = cz1 - cz0;
+  // The counter stops short of the window pier: the bird of paradise stands in that gap, under the speaker (as in the mockups).
+  const BIRD_GAP = 0.40;
+  const cz0 = R.pier.z1 + BIRD_GAP, cz1 = R.length, clen = cz1 - cz0;
   const czc = (cz0 + cz1) / 2;
   add({ id: 'counter', name: 'DJ counter', kind: 'furniture', wall: 'decks',
     box: { x0: 0, x1: COUNTER.depth, z0: cz0, z1: cz1, y0: 0, y1: COUNTER.top },
     size: [clen, COUNTER.depth, COUNTER.top],
-    note: 'Solid oak worktop on a black steel frame. Runs wall to wall from the entrance wall to the window pier.',
-    buy: `Solid oak worktop 620 x 40 mm, cut to about ${Math.round(clen * 1000)} mm. A standard 3000 mm length leaves only ${Math.round((3 - clen) * 1000)} mm spare, so measure the wall first. Frame: 40 x 40 mm black box section, 910 mm tall.`,
-    source: 'Length from the measured plan (118 in wall). Depth and height chosen.' });
+    note: 'Solid oak worktop on a black steel frame. Runs from the entrance wall and stops 40 cm short of the window pier, where the bird of paradise stands.',
+    buy: `Solid oak worktop 620 x 40 mm, cut to about ${Math.round(clen * 1000)} mm from a standard 3000 mm length. Frame: 40 x 40 mm black box section, 910 mm tall.`,
+    source: 'Decks wall from the measured plan (118 in). The gap for the plant is from the mockups. Depth and height chosen.' });
 
   add({ id: 'rack', name: 'Rack cabinet (under counter)', kind: 'furniture', wall: 'decks',
     box: { x0: 0.02, x1: 0.60, z0: cz1 - 0.60, z1: cz1 - 0.02, y0: 0, y1: 0.89 },
@@ -115,15 +119,16 @@ export function buildLayout(presetKey = 'ordered') {
       box: { x0: frontX - u.d, x1: frontX, z0, z1, y0: COUNTER.top, y1: COUNTER.top + u.h },
       size: [u.w, u.d, u.h], weight: u.kg,
       note: `${u.kg} kg. Front edge sits ${cm(COUNTER.frontSetback)} cm back from the worktop edge.`,
-      buy: 'Ordered' + (u.key === 'tt' ? ' only in the mockup. Not ordered yet.' : ' (Nico, 23 Nov).'),
+      buy: u.key === 'tt' ? 'In the mockup. Not confirmed as ordered.' : 'Ordered.',
       source: u.src });
     z = z0 - COUNTER.gap;
   });
   const endSpace = (clen - span) / 2;
 
-  // counter decor: lamp and plant at each end (staggered when space is short)
+  // counter decor: lamp and plant at each end (staggered when space is short, left off when the gear fills the top)
   const roomy = endSpace >= 0.70;
-  [['window', cz0, 1], ['entrance', cz1, -1]].forEach(([end, edge, dir]) => {
+  const decorEnds = endSpace >= 0.22 ? [['window', cz0, 1], ['entrance', cz1, -1]] : [];
+  decorEnds.forEach(([end, edge, dir]) => {
     const lampZ = roomy ? edge + dir * 0.42 : edge + dir * 0.17;
     const lampX = roomy ? 0.30 : 0.17;
     const potZ = roomy ? edge + dir * 0.16 : edge + dir * 0.13;
@@ -137,20 +142,24 @@ export function buildLayout(presetKey = 'ordered') {
       note: 'Terracotta pot 18 cm.', buy: '18 cm terracotta pot with saucer.', source: 'Mockup' });
   });
 
-  add({ id: 'mesh', name: 'Mesh cable guard', kind: 'furniture', wall: 'decks',
-    box: { x0: 0.03, x1: 0.05, z0: czc - span / 2 - 0.03, z1: czc + span / 2 + 0.03, y0: COUNTER.top, y1: COUNTER.top + 0.20 },
-    size: [span + 0.06, 0.02, 0.20],
-    note: 'Black wire grid panel behind the decks, keeps cables tidy.', buy: '50 mm black wire grid panel, cut to length.', source: 'Mockup' });
+  // wire basket round the players and mixer (not the turntables), open at the front
+  const players = items.filter((i) => i.gear && i.gear !== 'tt');
+  const bz0 = Math.min(...players.map((i) => i.box.z0)) - 0.015, bz1 = Math.max(...players.map((i) => i.box.z1)) + 0.015;
+  const bx0 = frontX - Math.max(...players.map((i) => i.size[1])) - 0.02, bx1 = frontX - 0.06;
+  add({ id: 'mesh', name: 'Wire cable basket', kind: 'furniture', wall: 'decks',
+    box: { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y0: COUNTER.top, y1: COUNTER.top + 0.19 },
+    size: [bz1 - bz0, bx1 - bx0, 0.19],
+    note: 'Fine bronze wire basket behind and beside the players and mixer, keeps the cables tidy.', buy: 'Wire grid panels (25 mm squares) bent into a tray, or a custom wire basket.', source: 'Mockup' });
 
   add({ id: 'led', name: 'LED strip', kind: 'light', wall: 'decks',
     box: { x0: 0.006, x1: 0.022, z0: cz0 + 0.02, z1: cz1 - 0.02, y0: 1.114, y1: 1.126 },
     size: [clen - 0.04, 0.016, 0.012],
     note: 'Warm 2700K COB strip in an aluminium channel, 17 cm above the worktop, washing up the green wall.',
-    buy: '3 m warm white COB strip, aluminium channel with diffuser, dimmer.', source: 'Mockup' });
+    buy: `Warm white COB strip cut to ${(clen - 0.04).toFixed(2)} m, aluminium channel with diffuser, dimmer.`, source: 'Mockup' });
 
-  add({ id: 'phone', name: 'Phone arm (filming mixes)', kind: 'decor', wall: 'decks',
-    box: { x0: 0.0, x1: 0.30, z0: czc - 0.05, z1: czc + 0.05, y0: 1.26, y1: 1.50 },
-    size: [0.10, 0.30, 0.24], note: 'Wall arm above the mixer.', buy: 'Wall-mounted phone arm, 30 cm reach.', source: 'Mockup' });
+  add({ id: 'phone', name: 'Phone stand (filming mixes)', kind: 'decor', wall: 'decks',
+    box: { x0: 0.02, x1: 0.10, z0: czc - 0.05, z1: czc + 0.05, y0: COUNTER.top, y1: 1.37 },
+    size: [0.10, 0.08, 0.42], note: 'Desk stand behind the mixer.', buy: 'Phone desk stand about 35 cm tall.', source: 'Mockup' });
 
   // speakers on the end walls, aimed at the DJ
   const dj = { x: COUNTER.depth + 0.30, y: 1.62, z: czc };
@@ -166,25 +175,25 @@ export function buildLayout(presetKey = 'ordered') {
     buy: '5 inch active monitor and an angled wall bracket.', source: 'Mockup' });
 
   // ---------------------------------------------------------------- records wall
-  const shelf = { x0: R.width - 0.39, x1: R.width, z0: 0.45, z1: 0.45 + 1.47, y0: 0, y1: 0.77 };
+  const shelf = { x0: R.width - 0.39, x1: R.width, z0: 0.70, z1: 0.70 + 1.47, y0: 0, y1: 0.77 };
   add({ id: 'records', name: 'Record shelf (4 x 2 cubes)', kind: 'furniture', wall: 'records', box: shelf,
     size: [1.47, 0.39, 0.77],
     note: '8 cubes, 33 cm inside, holds about 560 LPs. Amp and lamp on top.',
     buy: 'KALLAX-size 4 x 2 unit (147 x 39 x 77 cm) in walnut, or a joiner-built walnut copy.', source: 'Mockup' });
   add({ id: 'amp', name: 'Hi-fi amplifier', kind: 'gear', wall: 'records',
-    box: { x0: R.width - 0.36, x1: R.width - 0.03, z0: 1.04, z1: 1.47, y0: 0.77, y1: 0.90 },
+    box: { x0: R.width - 0.36, x1: R.width - 0.03, z0: 1.29, z1: 1.72, y0: 0.77, y1: 0.90 },
     size: [0.43, 0.33, 0.13], note: 'Silver vintage-style amp on the shelf top.', buy: 'Any 43 cm hi-fi amp.', source: 'Mockup' });
   add({ id: 'lamp-shelf', name: 'Mushroom lamp (orange)', kind: 'light', wall: 'records', lamp: 'orange',
-    circle: { cx: R.width - 0.20, cz: 1.72, r: 0.17 }, y0: 0.77, size: [0.34, 0.34, 0.34],
+    circle: { cx: R.width - 0.20, cz: 1.97, r: 0.17 }, y0: 0.77, size: [0.34, 0.34, 0.34],
     note: 'Orange shade, opal glass base.', buy: 'Orange mushroom lamp about 34 cm wide.', source: 'Mockup' });
   add({ id: 'plant-shelf-top', name: 'Pothos on the shelf', kind: 'plant', wall: 'records', plant: 'trailing',
-    circle: { cx: R.width - 0.20, cz: 0.66, r: 0.10 }, y0: 0.77, size: [0.20, 0.20, 0.18],
+    circle: { cx: R.width - 0.20, cz: 0.91, r: 0.10 }, y0: 0.77, size: [0.20, 0.20, 0.18],
     note: 'Trails over the shelf front.', buy: '20 cm pot.', source: 'Mockup' });
 
-  const pshelf = { x0: R.width - 0.22, x1: R.width, z0: 0.40, z1: 2.00, y0: 2.015, y1: 2.05 };
+  const pshelf = { x0: R.width - 0.22, x1: R.width, z0: 0.40, z1: 2.30, y0: 2.015, y1: 2.05 };
   add({ id: 'plantshelf', name: 'Floating plant shelf', kind: 'furniture', wall: 'records', box: pshelf,
-    size: [1.60, 0.22, 0.035], note: 'Walnut, 2.05 m to the top. Six pots with trailing pothos.',
-    buy: '160 x 22 x 3.5 cm walnut floating shelf on hidden rods (rated 25 kg or more).', source: 'Mockup' });
+    size: [1.90, 0.22, 0.035], note: 'Walnut, 2.05 m to the top. Seven pots with trailing pothos. Runs to the right edge of the big print, as in the mockups.',
+    buy: '190 x 22 x 3.5 cm walnut floating shelf on hidden rods (rated 25 kg or more).', source: 'Mockup' });
 
   const posters = [
     { id: 'poster-live', name: 'Poster: Live at Doppler', w: 0.50, h: 0.70, zc: 0.67, yc: 1.47, tex: 'live' },
@@ -204,23 +213,25 @@ export function buildLayout(presetKey = 'ordered') {
     buy: '60 cm walnut rail with 5 brass hooks.', source: 'Mockup' });
 
   // ---------------------------------------------------------------- window wall
-  const benchW = 1.10, wc = (R.window.x0 + R.window.x1) / 2;
-  add({ id: 'bench', name: 'Leather bench (under window)', kind: 'furniture', wall: 'window',
-    box: { x0: wc - benchW / 2, x1: wc + benchW / 2, z0: 0.02, z1: 0.42, y0: 0, y1: 0.46 },
-    size: [benchW, 0.40, 0.46], note: 'Oak frame, tan leather cushion. Seat 46 cm. Storage underneath.',
-    buy: '110 x 40 x 46 cm bench (oak and leather).', source: 'Mockup' });
+  // full width: from the pier to the side table, as in the mockups
+  const benchX0 = R.pier.x1 + 0.015, benchX1 = 2.10, benchW = benchX1 - benchX0;
+  const wc = (R.window.x0 + R.window.x1) / 2; // window centre (the mirror ball hangs over it)
+  add({ id: 'bench', name: 'Leather bench (full width under the window)', kind: 'furniture', wall: 'window',
+    box: { x0: benchX0, x1: benchX1, z0: 0.02, z1: 0.42, y0: 0, y1: 0.46 },
+    size: [benchW, 0.40, 0.46], note: 'Oak frame, tan leather cushion. Seat 46 cm. Runs the full width from the pier to the side table. Storage underneath.',
+    buy: `${cm(benchW)} x 40 x 46 cm bench (oak and leather), made to measure.`, source: 'Mockup' });
   add({ id: 'sidetable', name: 'Round side table', kind: 'furniture', wall: 'window',
-    circle: { cx: R.width - 0.20, cz: 0.22, r: 0.18 }, y0: 0, size: [0.36, 0.36, 0.55],
+    circle: { cx: R.width - 0.24, cz: 0.25, r: 0.18 }, y0: 0, size: [0.36, 0.36, 0.55],
     note: 'In the corner beside the bench, with a brown mushroom lamp.', buy: 'Side table 36 cm round, 55 cm tall.', source: 'Mockup' });
   add({ id: 'lamp-side', name: 'Mushroom lamp (brown, small)', kind: 'light', wall: 'window', lamp: 'brown',
-    circle: { cx: R.width - 0.20, cz: 0.22, r: 0.13 }, y0: 0.55, size: [0.26, 0.26, 0.34],
+    circle: { cx: R.width - 0.24, cz: 0.25, r: 0.13 }, y0: 0.55, size: [0.26, 0.26, 0.34],
     note: 'On the side table.', buy: 'Mushroom lamp about 26 cm wide.', source: 'Mockup' });
-  add({ id: 'bird', name: 'Bird of paradise', kind: 'plant', wall: 'window', plant: 'paddle',
-    circle: { cx: (R.pier.x1 + R.window.x0) / 2, cz: 0.20, r: 0.18 }, y0: 0, size: [0.36, 0.36, 1.50],
-    note: 'Sits in the niche between the pier and the window (39 x 38 cm).', buy: '36 cm terracotta pot, plant about 1.5 m tall.', source: 'Mockup' });
-  add({ id: 'blind', name: 'Linen roller blind', kind: 'decor', wall: 'window',
-    box: { x0: R.window.x0, x1: R.window.x1, z0: -0.06, z1: 0.0, y0: 1.90, y1: R.window.top },
-    size: [R.window.x1 - R.window.x0, 0.05, R.window.top - 1.90], note: 'Shown part lowered.', buy: 'Jute or linen roller blind, inside the window recess. Measure the recess first.', source: 'Mockup' });
+  add({ id: 'bird', name: 'Bird of paradise', kind: 'plant', wall: 'pier', plant: 'paddle',
+    circle: { cx: 0.40, cz: R.pier.z1 + BIRD_GAP / 2, r: 0.18 }, y0: 0, size: [0.36, 0.36, 1.50],
+    note: 'Stands at the window end of the counter, in front of the pier and under the speaker, as in the mockups.', buy: '36 cm terracotta pot, plant about 1.5 m tall.', source: 'Mockup' });
+  add({ id: 'blind', name: 'Bamboo blind', kind: 'decor', wall: 'window',
+    box: { x0: R.window.x0, x1: R.window.x1, z0: -0.06, z1: 0.0, y0: 2.04, y1: R.window.top },
+    size: [R.window.x1 - R.window.x0, 0.05, R.window.top - 2.04], note: 'Woven bamboo blind, rolled a third of the way down.', buy: 'Woven bamboo roll-up blind, inside the window recess. Measure the recess first.', source: 'Mockup' });
 
   // ---------------------------------------------------------------- middle of the room
   const walkX0 = COUNTER.depth, walkX1 = shelf.x0, walkC = (walkX0 + walkX1) / 2;
@@ -234,10 +245,10 @@ export function buildLayout(presetKey = 'ordered') {
     size: [0.50, 0.50, 0.50], note: 'Bottom at 2.10 m: anyone who fits through the 2.03 m door clears it.',
     buy: '50 cm orange paper lantern, pendant cord cut to about 32 cm.', source: 'Mockup' });
   add({ id: 'disco', name: 'Mirror ball', kind: 'light', wall: 'ceiling',
-    pos: { x: wc, y: 2.20, z: 0.55 }, r: 0.10,
-    box: { x0: wc - 0.1, x1: wc + 0.1, z0: 0.45, z1: 0.65, y0: 2.10, y1: R.height },
-    size: [0.20, 0.20, 0.20], note: 'Hangs in front of the window from a slow motor, bottom at 2.10 m.',
-    buy: '20 cm mirror ball, ceiling motor, pin spot.', source: 'Mockup' });
+    pos: { x: wc, y: 2.12, z: 0.55 }, r: 0.13,
+    box: { x0: wc - 0.13, x1: wc + 0.13, z0: 0.42, z1: 0.68, y0: 1.99, y1: R.height },
+    size: [0.26, 0.26, 0.26], note: 'Hangs in front of the window from a slow motor, bottom at 1.99 m.',
+    buy: '25 cm mirror ball, ceiling motor, pin spot.', source: 'Mockup' });
 
   // ---------------------------------------------------------------- entrance wall
   add({ id: 'door', name: 'Entrance door', kind: 'structure', wall: 'entrance',
@@ -245,7 +256,7 @@ export function buildLayout(presetKey = 'ordered') {
     size: [R.door.x1 - R.door.x0, 0.045, R.door.h], note: 'Opens into the room towards the records wall. Click it to open.',
     buy: 'Existing door (position is a chosen guess, measure it).', source: 'Plan assumption' });
   add({ id: 'rules', name: 'Room rules sign + earplugs', kind: 'decor', wall: 'entrance',
-    box: { x0: 2.115, x1: 2.365, z0: R.length - 0.08, z1: R.length, y0: 1.15, y1: 1.72 },
+    box: { x0: 0.76, x1: 1.01, z0: R.length - 0.08, z1: R.length, y0: 1.15, y1: 1.72 },
     size: [0.25, 0.08, 0.57], note: 'A4 rules frame with an earplug dispenser under it, beside the light switch.',
     buy: 'A4 frame, wall earplug dispenser.', source: 'Mockup' });
 
@@ -264,13 +275,15 @@ export function buildLayout(presetKey = 'ordered') {
   const faceUpright = COUNTER.depth + 0.08 - wallInsetAt(1.62);
   const faceLean = frontX - wallInsetAt(1.50);
   const spkGap = Math.min(...items.filter((i) => i.id.startsWith('speaker')).map((i) => speakerClearance(i)));
-  const niche = { w: R.window.x0 - R.pier.x1, d: R.pier.z1 };
   const furnArea = clen * COUNTER.depth + 1.47 * 0.39 + benchW * 0.40 + Math.PI * 0.18 * 0.18 * 2;
   const floorArea = R.width * R.length - R.pier.x1 * R.pier.z1 - (R.width - R.step.x0) * (R.length - R.step.z0);
   const checks = [
     { t: 'Decks fit on the counter', v: `${cm(span)} cm of gear on a ${cm(clen)} cm top, ${cm(endSpace)} cm spare each end`,
-      ok: endSpace >= 0.70 ? 'ok' : endSpace >= 0.30 ? 'tight' : 'no',
-      n: endSpace >= 0.70 ? 'Room for a lamp and a plant at each end, like the mockup.' : 'Fits, but stagger the lamp and plant at each end (lamp at the back, pot at the front).' },
+      ok: endSpace >= 0.70 ? 'ok' : endSpace >= 0.02 ? 'tight' : 'no',
+      n: endSpace >= 0.70 ? 'Room for a lamp and a plant at each end, like the mockup.'
+        : endSpace >= 0.22 ? 'Fits, but stagger the lamp and plant at each end (lamp at the back, pot at the front).'
+        : endSpace >= 0.02 ? `Fits, but the gear fills the top. With only ${cm(endSpace)} cm at each end, the counter lamps and plants come off.`
+        : 'Too long for the worktop. Take the turntables off, or use 2 decks.' },
     { t: 'Counter depth', v: `${cm(COUNTER.depth)} cm top, deepest unit ${cm(deepest)} cm`,
       ok: COUNTER.depth - deepest - COUNTER.frontSetback >= 0.08 ? 'ok' : 'tight', n: `${cm(COUNTER.depth - deepest - COUNTER.frontSetback)} cm behind the decks for cables, ${cm(COUNTER.frontSetback)} cm lip at the front.` },
     { t: 'Counter height', v: `${cm(COUNTER.top)} cm to the top of the worktop`, ok: 'ok',
@@ -284,13 +297,13 @@ export function buildLayout(presetKey = 'ordered') {
     { t: 'Curved wall over the decks', v: `Leans in ${cm(curveAtHead)} cm at head height`, ok: 'ok',
       n: `The DJ's face stays about ${cm(faceUpright)} cm from it standing, ${cm(faceLean)} cm leaning over the decks. Speakers clear the curve by about ${cm(spkGap)} cm.` },
     { t: 'Window bench', v: `${cm(benchW)} cm bench under a ${cm(R.window.x1 - R.window.x0)} cm window`, ok: 'ok',
-      n: 'Seat at 46 cm, sill at 91 cm. Side table fits the 40 cm gap beside it.' },
-    { t: 'Plant niche', v: `${cm(niche.w)} x ${cm(niche.d)} cm niche beside the window`, ok: 'ok', n: `A 36 cm pot fits with ${cm(niche.d - 0.36)} to ${cm(niche.w - 0.36)} cm spare.` },
+      n: 'Seat at 46 cm, sill at 91 cm. Fills the wall from the pier to the side table.' },
+    { t: 'Bird of paradise', v: `${cm(BIRD_GAP)} cm gap between the counter end and the pier`, ok: 'ok', n: 'The 36 cm pot stands in the gap under the speaker, 2 cm clear each side.' },
     { t: 'Records', v: '8 cubes, about 560 LPs', ok: 'ok', n: 'Inside of each cube is 33 cm, LP sleeves are 31.5 cm.' },
     { t: 'Floor space', v: `${(floorArea).toFixed(2)} m² total, about ${(floorArea - furnArea).toFixed(1)} m² free`, ok: 'ok',
       n: 'Comfortable for the DJ plus 3 or 4 people.' },
     { t: 'Measure on site first', v: 'Decks wall length, door, window, ceiling curve', ok: 'check',
-      n: 'The 118 in decks wall was corrected from 119 in, and a 3 m worktop only just covers it. Door and window positions and the curve are chosen guesses from photos.' },
+      n: 'The 118 in decks wall was corrected from 119 in. Door and window positions and the curve are chosen guesses from photos.' },
   ];
 
   return { preset: presetKey, presetInfo: preset, items, solids, checks, span, endSpace, walkway,

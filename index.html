@@ -27,6 +27,7 @@
     padding: 7px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
   .seg button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.06); }
   .seg button.on { background: var(--acc); color: #fff; }
+  .seg button:disabled, .seg button:disabled:hover { opacity: 0.35; cursor: default; background: transparent; color: var(--mute); }
   .spacer { flex: 1; pointer-events: none !important; }
 
   #walkbar { position: fixed; left: 10px; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; z-index: 5; }
@@ -101,7 +102,8 @@
   <div class="brand panel">DJ rehearsal room<small>Doppler, true size</small></div>
   <div class="seg panel" data-k="view"><button data-v="walk">Walk</button><button data-v="orbit">Orbit</button><button data-v="plan">Plan</button></div>
   <div class="seg panel" data-k="light"><button data-v="evening">Evening</button><button data-v="day">Day</button><button data-v="disco">Disco</button></div>
-  <div class="seg panel" data-k="gear"><button data-v="ordered">Ordered set</button><button data-v="mockup">Add turntables</button></div>
+  <div class="seg panel" data-k="decks"><button data-v="2">2 decks</button><button data-v="4">4 decks</button></div>
+  <div class="seg panel"><button id="bTT">Turntables</button></div>
   <div class="seg panel"><button id="bSizes">Sizes</button><button id="bChecks">Does it fit?</button></div>
 </div>
 

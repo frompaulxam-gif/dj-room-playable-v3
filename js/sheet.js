@@ -6,8 +6,11 @@ const cm = (m) => Math.round(m * 100);
 const inch = (m) => Math.round(m / IN);
 const r1 = (v) => Math.round(v * 10) / 10;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const lay = buildLayout('ordered');
-const alt = buildLayout('mockup');
+const lay = buildLayout('four');   // the 3D room's default line-up
+const four = lay;
+const full = buildLayout('fourtt');
+const mock = buildLayout('mockup');
+const ord = buildLayout('ordered');
 const get = (l, id) => l.items.find((i) => i.id === id);
 const SHORT = { cdj: 'CDJ-3000X', djm: 'DJM-V10', tt: 'SL-1200MK7' };
 const MADE = '5 Dec 2026';
@@ -76,7 +79,7 @@ function planSVG(l) {
   s.push(rect(c, 'd-counter'));
   const rk = it('rack').box;
   s.push(rect(rk, 'd-dash'));
-  s.push(txt(X(rk.x1) - 2.6, Z((rk.z0 + rk.z1) / 2), 'rack under', 'd-small', -90));
+  s.push(txt(X(c.x1) + 4.5, Z((rk.z0 + rk.z1) / 2), 'rack under', 'd-small', -90));
   const ms = it('mesh').box;
   s.push(rect(ms, 'd-mesh'));
   const gear = l.items.filter((i) => i.gear);
@@ -90,9 +93,14 @@ function planSVG(l) {
     s.push(`<circle class="${i.lamp ? 'd-lamp' : 'd-plant'}" cx="${X(i.circle.cx)}" cy="${Z(i.circle.cz)}" r="${X(i.circle.r)}"/>`);
   });
   const gz0 = Math.min(...gear.map((g) => g.box.z0)), gz1 = Math.max(...gear.map((g) => g.box.z1));
-  const freeZ = (gz0 + get(l, 'lamp-counter-window').circle.cz + get(l, 'lamp-counter-window').circle.r) / 2;
-  s.push(txt(X(c.x1 / 2), Z(freeZ) - 1, 'DJ counter'));
-  s.push(txt(X(c.x1 / 2), Z(freeZ) + 6, `${cm(c.z1 - c.z0)} x ${cm(c.x1 - c.x0)}`, 'd-small'));
+  const lampW = get(l, 'lamp-counter-window');
+  if (lampW && gz0 - (lampW.circle.cz + lampW.circle.r) > 0.16) {
+    const freeZ = (gz0 + lampW.circle.cz + lampW.circle.r) / 2;
+    s.push(txt(X(c.x1 / 2), Z(freeZ) - 1, 'DJ counter'));
+    s.push(txt(X(c.x1 / 2), Z(freeZ) + 6, `${cm(c.z1 - c.z0)} x ${cm(c.x1 - c.x0)}`, 'd-small'));
+  } else { // no room at the top: label the counter along its front edge instead
+    s.push(txt(X(c.x1) + 4.5, Z((gz0 + gz1) / 2), `DJ counter ${cm(c.z1 - c.z0)} x ${cm(c.x1 - c.x0)}`, 'd-small', -90));
+  }
 
   // records wall
   const rs = it('records').box;
@@ -130,8 +138,8 @@ function planSVG(l) {
     [`${cm(R.pier.x1)} pier`, `${cm(R.window.x0 - R.pier.x1)}`, `${cm(R.window.x1 - R.window.x0)} window`, `${cm(W - R.window.x1)}`]));
   s.push(dimH(0, X(W), wtop - 34, `${cm(W)} wide (${inch(W)} in)`, { ext: wtop - 2 }));
   const lx = -T * 100;
-  s.push(chainV([0, R.pier.z1, L].map(Z), lx - 13, [`${cm(R.pier.z1)}`, `${cm(L - R.pier.z1)} counter run`]));
-  s.push(chainV([R.pier.z1, gz0, gz1, L].map(Z), lx - 34, [`${cm(gz0 - R.pier.z1)} spare`, `${cm(gz1 - gz0)} decks`, `${cm(L - gz1)} spare`]));
+  s.push(chainV([0, R.pier.z1, c.z0, L].map(Z), lx - 13, [`${cm(R.pier.z1)}`, `${cm(c.z0 - R.pier.z1)} plant`, `${cm(L - c.z0)} counter`]));
+  s.push(chainV([c.z0, gz0, gz1, L].map(Z), lx - 34, [`${cm(gz0 - c.z0)} spare`, `${cm(gz1 - gz0)} decks`, `${cm(L - gz1)} spare`]));
   const bot = Z(L) + T * 100;
   s.push(chainH([0, COUNTER.depth, d.x0, d.x1, W].map(X), bot + 12,
     [`${cm(COUNTER.depth)}`, `${cm(d.x0 - COUNTER.depth)}`, `${cm(leaf)} door`, `${cm(W - d.x1)}`], { below: true }));
@@ -346,7 +354,7 @@ function itemsTable(l) {
 
 // ------------------------------------------------------------------ page
 function page() {
-  const o = lay, m = alt;
+  const o = lay;
   const tt = GEAR.tt;
   const counts = o.checks.reduce((a, c) => { a[c.ok] = (a[c.ok] || 0) + 1; return a; }, {});
   return `
@@ -354,12 +362,13 @@ function page() {
   <p class="sub">Doppler, Leicester. ${MADE}. All sizes in cm, width x depth x height. Same numbers as the 3D room.</p>
 
   <section id="verdict" class="verdict">
-    <p class="big">Yes, it fits.</p>
+    <p class="big">4 decks fit. 4 decks plus turntables do not.</p>
     <ul>
-      <li>The ordered set (2 x CDJ-3000X, count to confirm, and a DJM-V10) takes ${cm(o.span)} cm of the ${cm(o.counter.len)} cm counter. That leaves ${cm(o.endSpace)} cm each end for a lamp and a plant.</li>
-      <li>Adding 2 turntables still fits: ${cm(m.span)} cm of gear, ${cm(m.endSpace)} cm each end. Tight but workable.</li>
-      <li>${cm(o.walkway)} cm walkway behind the DJ. The door, lantern and mirror ball all clear.</li>
-      <li>${counts.ok} of ${o.checks.length} checks pass. Measure 4 things before buying: the decks wall, the door, the window and the ceiling curve.</li>
+      <li>Counter: ${cm(o.counter.len)} cm. It stops ${cm(o.counter.z0 - R.pier.z1)} cm short of the window pier, so the bird of paradise stands there, as in the mockups.</li>
+      <li>4 x CDJ-3000X and a DJM-V10 (the 3D room default): ${cm(four.span)} cm of gear, ${cm(four.endSpace)} cm spare each end.</li>
+      <li>Adding the 2 Technics SL-1200MK7 needs ${cm(full.span)} cm, ${cm(full.span - full.counter.len)} cm too long. Turntables only fit with 2 decks.</li>
+      <li>2 CDJs and the mixer: ${cm(ord.span)} cm of gear, or ${cm(mock.span)} cm with the 2 turntables (the mockup line-up).</li>
+      <li>${cm(o.walkway)} cm walkway. ${counts.ok} of ${o.checks.length} checks pass. Measure the decks wall, door, window and ceiling curve before buying.</li>
     </ul>
   </section>
 
@@ -375,15 +384,17 @@ function page() {
   </figure>
 
   <h2 id="decks">Decks on the counter</h2>
-  <h3>Ordered set: 2 x CDJ-3000X and a DJM-V10</h3>
-  <figure>${stripSVG(o)}<figcaption>Top view. Window end on the left, wall at the top.</figcaption></figure>
-  <h3>With 2 Technics SL-1200MK7 added (the mockup line-up)</h3>
-  <figure>${stripSVG(m)}<figcaption>Top view. Window end on the left, wall at the top.</figcaption></figure>
-  <p class="note">Units sit ${(COUNTER.gap * 100).toFixed(1)} cm apart with their fronts ${cm(COUNTER.frontSetback)} cm back from the edge. Each turntable is ${cm(tt.w)} x ${cm(tt.d)} x ${cm(tt.h)} cm and ${tt.kg} kg. With them in, the lamp moves to the back and the pot to the front at each end.</p>
+  <h3>4 x CDJ-3000X and a DJM-V10 (the 3D room default)</h3>
+  <figure>${stripSVG(four)}<figcaption>Top view. Window end on the left, wall at the top.</figcaption></figure>
+  <h3>2 x CDJ-3000X, a DJM-V10 and 2 Technics SL-1200MK7 (the mockup line-up)</h3>
+  <figure>${stripSVG(mock)}<figcaption>Top view. Window end on the left, wall at the top.</figcaption></figure>
+  <h3>2 x CDJ-3000X and a DJM-V10</h3>
+  <figure>${stripSVG(ord)}<figcaption>Top view. Window end on the left, wall at the top.</figcaption></figure>
+  <p class="note">Units sit ${(COUNTER.gap * 100).toFixed(1)} cm apart with their fronts ${cm(COUNTER.frontSetback)} cm back from the edge. Each turntable is ${cm(tt.w)} x ${cm(tt.d)} x ${cm(tt.h)} cm and ${tt.kg} kg.</p>
 
   <h2 id="checks">Fit checks</h2>
   ${checksTable(o)}
-  <p class="note">With turntables added, only the first check changes: ${esc(m.checks[0].v)} (${WORD[m.checks[0].ok].toLowerCase()}).</p>
+  <p class="note">Checks are for 4 decks, the 3D room default. Only the first check changes with other gear: 2 decks with turntables, ${esc(mock.checks[0].v)} (${WORD[mock.checks[0].ok].toLowerCase()}); 2 decks, ${esc(ord.checks[0].v)} (${WORD[ord.checks[0].ok].toLowerCase()}); 4 decks with turntables, ${esc(full.checks[0].v)} (${WORD[full.checks[0].ok].toLowerCase()}).</p>
 
   <h2 id="room">The room</h2>
   ${roomTable()}
@@ -398,7 +409,7 @@ function page() {
     <li>CDJ-3000X: <a href="${GEAR.cdj.src}" target="_blank" rel="noopener">AlphaTheta spec page</a>, 344.6 x 490.4 x 130.1 mm, ${GEAR.cdj.kg} kg.</li>
     <li>DJM-V10: <a href="${GEAR.djm.src}" target="_blank" rel="noopener">Pioneer DJ spec page</a>, 437.6 x 467 x 107.9 mm, ${GEAR.djm.kg} kg.</li>
     <li>SL-1200MK7: <a href="${GEAR.tt.src}" target="_blank" rel="noopener">Technics spec page</a>, 453 x 353 x 169 mm, ${GEAR.tt.kg} kg.</li>
-    <li>The order: Nico's WhatsApp, 23 Nov 2026 ("V10 and 3000x", for the rehearsal room). The number of CDJs is not stated, so 2 is assumed.</li>
+    <li>The order: Nico's WhatsApp, 23 Nov 2026 ("V10 and 3000x", for the rehearsal room). The number of CDJs is not stated. The 3D room shows 4 decks by default (chosen 5 Dec 2026). Since the counter was shortened for the plant (also 5 Dec 2026), turntables only fit with 2 decks.</li>
     <li>Look and furniture: the 10 WhatsApp mockups, 5 Dec 2026. Furniture sizes are chosen to match them.</li>
   </ul>
   <p class="foot">Made ${MADE} from the same file as the 3D room, so the two always agree.</p>`;

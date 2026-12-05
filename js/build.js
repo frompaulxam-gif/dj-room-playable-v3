@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ROOM, FLOOR, ceilingAt, wallInsetAt, COUNTER } from './room.js';
 import { addDisco } from './assets.js';
 
@@ -104,20 +104,30 @@ export function extraMaterials(M) {
     }
     x.putImageData(img, 0, 0);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false;
-    M.ledWash = new THREE.MeshBasicMaterial({ map: t, color: '#ff9440', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    M.ledWash.userData.base = new THREE.Color('#ff9440');
+    M.ledWash = new THREE.MeshBasicMaterial({ map: t, color: '#ff8a2c', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    M.ledWash.userData.base = new THREE.Color('#ff8a2c');
   }
   M.cut = std({ color: '#2b2927', roughness: 0.95 });
-  M.btnGreen = std({ color: '#0a3', emissive: '#22ff66', emissiveIntensity: 0.8, roughness: 0.4 });
-  M.btnOrange = std({ color: '#f80', emissive: '#ff8a1a', emissiveIntensity: 0.8, roughness: 0.4 });
+  M.btnGreen = std({ color: '#0a3', emissive: '#22ff66', emissiveIntensity: 0.3, roughness: 0.4 });
+  M.btnOrange = std({ color: '#f80', emissive: '#ff8a1a', emissiveIntensity: 0.3, roughness: 0.4 });
   M.btnRed = std({ color: '#a11', emissive: '#ff2222', emissiveIntensity: 0.6, roughness: 0.4 });
+  M.ringGreen = std({ color: '#0a3', emissive: '#2bff6a', emissiveIntensity: 1.4, roughness: 0.4 });
+  M.ringOrange = std({ color: '#f80', emissive: '#ff8a1a', emissiveIntensity: 1.4, roughness: 0.4 });
   M.rackGlow = std({ color: '#140a04', emissive: '#ff6a1a', emissiveIntensity: 0.6, roughness: 0.8 });
   M.socket = std({ map: socketTexture(), roughness: 0.35 });
   M.smoke = std({ color: '#f4f2ee', roughness: 0.6 });
   M.rugSide = std({ color: '#8d4c3f', roughness: 1 });
   M.flightCase = std({ color: '#161616', roughness: 0.45, metalness: 0.3 });
+  M.trunk = std({ color: '#141414', roughness: 0.5, metalness: 0.15 });
+  M.strap = std({ color: '#2f2d1f', roughness: 0.85 });
+  M.ttBody = std({ color: '#151517', roughness: 0.3, metalness: 0.45 }); // satin plinth that catches edge light, like the mockup decks
+  { // the bench cushion: same leather, plus vertex colours that darken the creases
+    const L = M.leather;
+    M.cushion = addDisco(new THREE.MeshPhysicalMaterial({ color: L.color.clone(), map: L.map, normalMap: L.normalMap, normalScale: L.normalScale.clone(),
+      roughnessMap: L.roughnessMap, roughness: L.roughness, clearcoat: L.clearcoat, clearcoatRoughness: L.clearcoatRoughness, vertexColors: true }));
+  }
   M.boxBlack = std({ color: '#1d1d1d', roughness: 0.7 });
-  M.beam = new THREE.MeshBasicMaterial({ color: '#fff1da', transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  M.beam = new THREE.MeshBasicMaterial({ color: '#fff1da', transparent: true, opacity: 0.022, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   M.corridorWall = std({ color: '#3b3632', roughness: 0.9, side: THREE.BackSide });
   M.vinylStack.color.set('#b9ab98');
   M.terracotta.map.repeat.set(2, 1);
@@ -210,20 +220,23 @@ export function buildShell(M) {
   pickables.push(...door.meshes);
   addWall('entrance', V3(1, 1, L), V3(0, 0, -1), ew, door.group,
     boxB(B(0, d.x0 - 0.07, 0, 0.09, L - 0.012, L), M.skirting), boxB(B(d.x1 + 0.07, R.step.x0, 0, 0.09, L - 0.012, L), M.skirting),
-    switchPlate(M, 2.10, 1.05, L - 0.006, '-z'));
+    switchPlate(M, 0.885, 1.0, L - 0.006, '-z'));
 
   // records wall (x = W, faces -x)
   const rw = wallFromShape([[-T, 0], [R.step.z0, 0], [R.step.z0, H], [-T, H]], [], [M.cream, M.cut]);
   rw.rotation.y = -PI / 2; rw.position.x = W + T;
   addWall('records', V3(W, 1, 1.6), V3(-1, 0, 0), rw, boxB(B(W - 0.012, W, 0, 0.09, 0, R.step.z0), M.skirting, { grain: 'z' }));
 
-  // entrance step (small pilaster in the corner)
-  const sa = wallFromShape([[R.step.z0, 0], [L + T, 0], [L + T, H], [R.step.z0, H]], [], [M.cream, M.cut]);
-  sa.rotation.y = -PI / 2; sa.position.x = R.step.x0 + T;
+  // entrance step (small pilaster in the corner): single faces like the pier, so its two
+  // faces no longer share a plane with each other's cut edges (that flickered as a striped post)
+  const stepFace = (pts) => new THREE.ShapeGeometry(new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], p[1]))));
+  const sa = mesh(stepFace([[R.step.z0, 0], [L, 0], [L, H], [R.step.z0, H]]), M.cream);
+  sa.rotation.y = -PI / 2; sa.position.x = R.step.x0;
   addWall('stepA', V3(R.step.x0, 1, (R.step.z0 + L) / 2), V3(-1, 0, 0), sa);
-  const sb = wallFromShape([[-R.step.x0, 0], [-(W + T), 0], [-(W + T), H], [-R.step.x0, H]], [], [M.cream, M.cut]);
-  sb.rotation.y = PI; sb.position.z = R.step.z0 + T;
+  const sb = mesh(stepFace([[-W, 0], [-R.step.x0, 0], [-R.step.x0, H], [-W, H]]), M.cream);
+  sb.rotation.y = PI; sb.position.z = R.step.z0;
   addWall('stepB', V3((R.step.x0 + W) / 2, 1, R.step.z0), V3(0, 0, -1), sb);
+  root.add(boxB(B(R.step.x0 + 0.01, W + T, 0, H, R.step.z0 + 0.01, L + T), M.cut, { uv: false, cast: false }));
 
   // window pier (faces +x and +z): single faces, so no coplanar cut faces flicker at the corner
   const shapeGeo = (pts) => new THREE.ShapeGeometry(new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], p[1]))));
@@ -275,7 +288,7 @@ function socketPlate(M, x, y, z) {
 }
 function switchPlate(M, x, y, z, facing) {
   const g = new THREE.Group();
-  const p = boxB(B(-0.043, 0.043, -0.043, 0.043, -0.004, 0.004), M.blackPaint, { cast: false });
+  const p = boxB(B(-0.043, 0.043, -0.043, 0.043, -0.004, 0.004), M.brass, { cast: false }); // brass plate, as in the mockup
   const k = boxB(B(-0.012, 0.012, -0.02, 0.02, 0.004, 0.009), M.gearGrey, { cast: false });
   g.add(p, k);
   g.position.set(x, y, z);
@@ -317,7 +330,7 @@ function buildDoor(M) {
   const pivot = new THREE.Group(); pivot.position.set(d.x1, 0, L);
   const lw = d.x1 - d.x0 - 0.006, lh = d.h - 0.008;
   const leaf = boxB(B(-lw - 0.003, -0.003, 0.004, lh, 0, 0.045), M.doorWood, { grain: 'y' });
-  const pane = boxB(B(-lw / 2 - 0.13, -lw / 2 + 0.13, 1.45, 1.85, -0.002, 0.047), M.wiredGlass, { uv: false });
+  const pane = boxB(B(-lw / 2 - 0.21, -lw / 2 + 0.21, 1.31, 1.85, -0.002, 0.047), M.wiredGlass, { uv: false });
   const rose = cyl(0.026, 0.026, 0.012, M.alu, 20); rose.rotation.x = PI / 2; rose.position.set(-lw + 0.07, 1.02, -0.008);
   const lever = rod(V3(-lw + 0.07, 1.02, -0.05), V3(-lw + 0.19, 1.02, -0.05), 0.0095, M.alu, 12);
   const neck = rod(V3(-lw + 0.07, 1.02, -0.012), V3(-lw + 0.07, 1.02, -0.05), 0.009, M.alu, 12);
@@ -342,6 +355,12 @@ export function buildContents(M, layout) {
     g.traverse((o) => { if (o.isMesh) o.userData.itemId = it.id; });
     root.add(g);
   }
+  // daylight bounce: a soft panel mid-room, facing the window wall, stands in for the daylight the floor
+  // and walls throw back onto it (three.js has no bounce light of its own); day mode only
+  const bounce = new THREE.RectAreaLight(0xffd8a8, 1, R.width - 0.4, 1.6);
+  bounce.position.set(R.width / 2, 1.3, 1.9); bounce.lookAt(R.width / 2, 1.3, 0);
+  addLight(ctx, bounce, 'bounce', 1);
+  root.add(bounce);
   return { root, lights: ctx.lights, discoOnly: ctx.discoOnly, spin: ctx.spin, leafMeshes: ctx.leafMeshes };
 }
 
@@ -375,29 +394,20 @@ function buildCounter(g, it, { M }) {
     g.add(boxB(B(x - 0.02, x + 0.02, 0.1, 0.14, b.z0 + 0.015, rackZ), M.steel, { grain: 'z' }));
   }
   for (const z of lzs) g.add(boxB(B(0.015, D - 0.015, 0.1, 0.14, z - 0.02, z + 0.02), M.steel));
-  // black mesh fronts between the legs, warm glow behind
-  for (let i = 0; i < lzs.length; i++) {
-    const z0 = lzs[i] + 0.022, z1 = i + 1 < lzs.length ? lzs[i + 1] - 0.022 : rackZ - 0.01;
-    const w = z1 - z0, h = fy - 0.04 - 0.14;
-    const p = wallPlane(w, h, M.meshFine, '+x', { uvScale: [w / 0.2, h / 0.2] });
-    p.position.set(D - 0.03, 0.14 + h / 2, (z0 + z1) / 2);
-    g.add(p);
-  }
-  g.add(boxB(B(0.03, 0.045, fy - 0.075, fy - 0.06, b.z0 + 0.06, rackZ - 0.04), M.rackGlow, { cast: false, uv: false }));
-  // a lower shelf inside with a flight case and a record bag
-  g.add(boxB(B(0.06, D - 0.06, 0.14, 0.152, b.z0 + 0.06, rackZ - 0.03), M.steel, { grain: 'z' }));
-  g.add(boxB(B(0.12, 0.50, 0.152, 0.40, b.z0 + 0.25, b.z0 + 0.73), M.flightCase, { round: 0.01, uv: false }));
-  g.add(boxB(B(0.18, 0.52, 0.152, 0.48, b.z0 + 1.15, b.z0 + 1.55), M.duffel, { round: 0.04, uv: false }));
+  // open black steel frame under the worktop, like the front mockup: only the rack cabinet at the entrance end is closed
   // headphones on a hook at the front
   const hz = b.z0 + len * 0.55, hy = fy - 0.07;
   g.add(rod(V3(D, hy, hz), V3(D + 0.045, hy + 0.01, hz), 0.006, M.steel, 8));
-  const band = mesh(new THREE.TorusGeometry(0.082, 0.011, 8, 28, PI), M.rubber);
-  band.rotation.y = PI / 2; band.position.set(D + 0.04, hy - 0.08, hz);
+  const band = mesh(new THREE.TorusGeometry(0.075, 0.009, 8, 28, PI), M.rubber);
+  band.rotation.y = PI / 2; band.position.set(D + 0.04, hy - 0.075, hz);
   g.add(band);
   for (const s of [-1, 1]) {
-    const cup = cyl(0.046, 0.046, 0.036, M.gearBody, 24); cup.rotation.x = PI / 2;
-    cup.position.set(D + 0.04, hy - 0.09, hz + s * 0.088);
-    g.add(cup);
+    // tapered shell with a soft ear pad on the inside, like closed-back DJ headphones
+    const cup = cyl(0.03, 0.04, 0.026, M.gearBody, 24); cup.rotation.x = s * PI / 2;
+    cup.position.set(D + 0.04, hy - 0.1, hz + s * 0.082);
+    const pad = mesh(new THREE.TorusGeometry(0.031, 0.011, 10, 24), M.rubber);
+    pad.position.set(D + 0.04, hy - 0.1, hz + s * 0.064);
+    g.add(cup, pad);
   }
 }
 
@@ -458,9 +468,12 @@ function buildCDJ(g, it, { M }) {
   jog.position.set(jx, bh + 0.011, jz);
   g.add(ring, jog);
   // play, cue, tempo
-  for (const [py, mat] of [[680, M.btnGreen], [610, M.btnOrange]]) {
+  for (const [py, mat] of [[680, M.ringGreen], [610, M.ringOrange]]) {
     const [bx, bz] = px2(70, py, 512, 728, w, d);
-    const btn = cyl(0.021, 0.022, 0.008, mat, 24); btn.position.set(bx, bh + 0.004, bz); g.add(btn);
+    const btn = cyl(0.0155, 0.0165, 0.007, M.knob, 24); btn.position.set(bx, bh + 0.004, bz);
+    const lit = mesh(new THREE.TorusGeometry(0.0172, 0.0017, 6, 36), mat, { cast: false });
+    lit.rotation.x = -PI / 2; lit.position.set(bx, bh + 0.0062, bz);
+    g.add(btn, lit);
   }
   const [tx, tz] = px2(455, 470, 512, 728, w, d);
   g.add(boxB(B(tx - 0.014, tx + 0.014, bh, bh + 0.014, tz - 0.008, tz + 0.008), M.knobCap, { uv: false }));
@@ -479,12 +492,18 @@ function buildDJM(g, it, { M }) {
   for (const x of [500, 545, 590]) for (const y of [380, 430, 480, 530, 580]) knobs.push(px2(x, y, 640, 680, w, d));
   const kg = new THREE.CylinderGeometry(0.0078, 0.0088, 0.017, 16);
   const km = new THREE.InstancedMesh(kg, M.knob, knobs.length);
-  const cg = new THREE.CylinderGeometry(0.0035, 0.0035, 0.0015, 12);
-  const cm = new THREE.InstancedMesh(cg, M.knobCap, knobs.length);
-  const m4 = new THREE.Matrix4();
-  knobs.forEach(([x, z], i) => { m4.makeTranslation(x, bh + 0.0085, z); km.setMatrixAt(i, m4); m4.makeTranslation(x, bh + 0.0175, z); cm.setMatrixAt(i, m4); });
+  const cg = new THREE.CylinderGeometry(0.0072, 0.0072, 0.0012, 16);
+  const cm = new THREE.InstancedMesh(cg, M.knobTop, knobs.length);
+  const pg = new THREE.BoxGeometry(0.0012, 0.0008, 0.0055); pg.translate(0, 0, -0.0035);
+  const pm = new THREE.InstancedMesh(pg, M.knobMark, knobs.length);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = V3(1, 1, 1), up = V3(0, 1, 0);
+  knobs.forEach(([x, z], i) => {
+    m4.makeTranslation(x, bh + 0.0085, z); km.setMatrixAt(i, m4);
+    m4.makeTranslation(x, bh + 0.0176, z); cm.setMatrixAt(i, m4);
+    q.setFromAxisAngle(up, ((i * 2.399) % 4.4) - 2.2); m4.compose(V3(x, bh + 0.0184, z), q, one); pm.setMatrixAt(i, m4);
+  });
   km.castShadow = true; km.receiveShadow = true; cm.receiveShadow = true;
-  g.add(km, cm);
+  g.add(km, cm, pm);
   for (let c = 0; c < 6; c++) {
     const [fx, fz] = px2(65 + c * 70, 540 + (c % 3) * 12, 640, 680, w, d);
     g.add(boxB(B(fx - 0.009, fx + 0.009, bh, bh + 0.016, fz - 0.014, fz + 0.014), M.knobCap, { uv: false }));
@@ -501,14 +520,21 @@ function buildDJM(g, it, { M }) {
 function buildTT(g, it, { M }) {
   const { w, d } = { w: it.size[0], d: it.size[1] };
   placeGear(g, it);
-  const fh = 0.025, bh = 0.09, top = fh + bh;
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const f = cyl(0.03, 0.032, fh, M.rubber, 20); f.position.set(sx * (w / 2 - 0.05), fh / 2, sz * (d / 2 - 0.05)); g.add(f); }
-  const body = mesh(new RoundedBoxGeometry(w, bh, d, 2, 0.008), M.gearBody); body.position.y = fh + bh / 2;
+  const fh = 0.03, bh = 0.09, top = fh + bh;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    // chunky insulator feet with a silver band, as on the mockup decks
+    const fx = sx * (w / 2 - 0.055), fz = sz * (d / 2 - 0.055);
+    const f = cyl(0.036, 0.04, fh, M.rubber, 24); f.position.set(fx, fh / 2, fz); g.add(f);
+    const band = cyl(0.0405, 0.0405, 0.008, M.chrome, 28); band.position.set(fx, fh * 0.62, fz); g.add(band);
+  }
+  const body = mesh(new RoundedBoxGeometry(w, bh, d, 3, 0.011), M.ttBody); body.position.y = fh + bh / 2;
   g.add(body, topPlane(w - 0.01, d - 0.01, top + 0.0006, M.ttTop));
   const px = -0.03, pz = 0.0;
   const platter = mesh(new THREE.CylinderGeometry(0.166, 0.166, 0.022, 64), [M.strobe, M.rubber, M.rubber]);
   platter.position.set(px, top + 0.011, pz);
-  const rec = mesh(new THREE.CylinderGeometry(0.1524, 0.1524, 0.002, 64), [M.rubber, M.record, M.rubber]);
+  // the first deck shows the Technics slipmat, the second a record, as in the mockups
+  const onTop = it.id.endsWith('-1') ? M.slipmat : M.record;
+  const rec = mesh(new THREE.CylinderGeometry(0.1524, 0.1524, 0.002, 64), [M.rubber, onTop, M.rubber]);
   rec.position.set(px, top + 0.023, pz);
   const spindle = cyl(0.0035, 0.0035, 0.012, M.chrome, 10); spindle.position.set(px, top + 0.027, pz);
   g.add(platter, rec, spindle);
@@ -535,13 +561,25 @@ function buildTT(g, it, { M }) {
 }
 
 function buildMeshGuard(g, it, { M }) {
-  const b = it.box, w = b.z1 - b.z0, h = b.y1 - b.y0;
-  const p = wallPlane(w, h, M.mesh, '+x', { uvScale: [w / 0.2, h / 0.2] });
-  p.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2);
-  p.userData.noAO = true;
-  g.add(p);
-  g.add(rod(V3(0.04, b.y1, b.z0), V3(0.04, b.y1, b.z1), 0.004, M.steel, 8));
-  for (const z of [b.z0, b.z1]) g.add(rod(V3(0.04, b.y0, z), V3(0.04, b.y1, z), 0.004, M.steel, 8));
+  // Fine wire basket round the decks and mixer: a back panel and two sides, open at the front (the mockup's cable guard).
+  const b = it.box, w = b.z1 - b.z0, h = b.y1 - b.y0, dpt = b.x1 - b.x0, yc = (b.y0 + b.y1) / 2;
+  const back = wallPlane(w, h, M.wire, '+x', { uvScale: [w / 0.2, h / 0.2], cast: false });
+  back.position.set(b.x0, yc, (b.z0 + b.z1) / 2);
+  back.userData.noAO = true;
+  g.add(back);
+  for (const [z, f] of [[b.z0, '+z'], [b.z1, '-z']]) {
+    const s = wallPlane(dpt, h, M.wire, f, { uvScale: [dpt / 0.2, h / 0.2], cast: false });
+    s.position.set((b.x0 + b.x1) / 2, yc, z); s.userData.noAO = true;
+    g.add(s);
+  }
+  // frame wire round the top edge and the corner posts
+  const r = 0.0028;
+  g.add(rod(V3(b.x0, b.y1, b.z0), V3(b.x0, b.y1, b.z1), r, M.wireRod, 6));
+  for (const z of [b.z0, b.z1]) {
+    g.add(rod(V3(b.x0, b.y1, z), V3(b.x1, b.y1, z), r, M.wireRod, 6));
+    g.add(rod(V3(b.x1, b.y0, z), V3(b.x1, b.y1, z), r, M.wireRod, 6));
+    g.add(rod(V3(b.x0, b.y0, z), V3(b.x0, b.y1, z), r, M.wireRod, 6));
+  }
 }
 
 function buildLed(g, it, ctx) {
@@ -549,7 +587,7 @@ function buildLed(g, it, ctx) {
   const b = it.box, len = b.z1 - b.z0, zc = (b.z0 + b.z1) / 2;
   g.add(boxB(B(b.x0, b.x1, b.y0, b.y1, b.z0, b.z1), M.alu, { cast: false, uv: false }));
   g.add(boxB(B(b.x0 + 0.002, b.x1 - 0.002, b.y1, b.y1 + 0.002, b.z0 + 0.01, b.z1 - 0.01), M.ledDiffuser, { cast: false, uv: false }));
-  const up = new THREE.RectAreaLight(0xffb066, 1, len - 0.04, 0.02);
+  const up = new THREE.RectAreaLight(0xffa048, 1, len - 0.04, 0.02);
   orientRect(up, V3(-0.5, 1, 0), V3(0, 0, 1)); up.position.set((b.x0 + b.x1) / 2 + 0.006, b.y1 + 0.004, zc);
   // the bright band on the wall right above the strip
   const rows = 10, y0 = b.y1 + 0.001, y1 = b.y1 + 0.30, pos = [], uv = [], idx = [];
@@ -563,24 +601,23 @@ function buildLed(g, it, ctx) {
   const wash = new THREE.Mesh(wg, M.ledWash); wash.renderOrder = 2; wash.userData.noAO = true;
   g.add(wash);
   addLight(ctx, up, 'ledUp', 1);
-  const down = new THREE.RectAreaLight(0xffb066, 1, len - 0.04, 0.02);
+  const down = new THREE.RectAreaLight(0xffa048, 1, len - 0.04, 0.02);
   orientRect(down, V3(0.5, -1, 0), V3(0, 0, 1)); down.position.set(b.x1 + 0.004, b.y0 - 0.002, zc);
   addLight(ctx, down, 'ledDown', 1);
   g.add(up, down);
 }
 
 function buildPhone(g, it, { M }) {
-  const b = it.box, zc = (b.z0 + b.z1) / 2;
-  const plate = boxB(B(0.03, 0.042, 1.36, 1.46, zc - 0.035, zc + 0.035), M.blackPaint, { uv: false });
-  g.add(plate);
-  g.add(rod(V3(0.042, 1.42, zc), V3(0.22, 1.43, zc), 0.007, M.steel, 10));
-  g.add(rod(V3(0.22, 1.43, zc), V3(0.27, 1.395, zc), 0.006, M.steel, 10));
+  // phone upright on a desk stand behind the mixer, filming the mix (as in the front mockup)
+  const b = it.box, zc = (b.z0 + b.z1) / 2, x = 0.05, y0 = COUNTER.top;
+  const foot = cyl(0.045, 0.05, 0.012, M.blackPaint, 24); foot.position.set(x, y0 + 0.006, zc);
+  g.add(foot, rod(V3(x, y0 + 0.012, zc), V3(x, 1.2, zc), 0.0075, M.blackPaint, 10));
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 8), M.blackPaint); ball.position.set(x, 1.205, zc); g.add(ball);
   const phone = new THREE.Group();
-  const body = mesh(new RoundedBoxGeometry(0.155, 0.009, 0.076, 2, 0.003), M.gearBody);
-  const scr = mesh(new THREE.PlaneGeometry(0.145, 0.068), M.phoneScreen, { cast: false }); scr.rotation.x = -PI / 2; scr.position.y = 0.0046;
-  const clamp = boxB(B(-0.012, 0.012, -0.012, 0.004, -0.045, 0.045), M.steel, { uv: false });
-  phone.add(body, scr, clamp);
-  phone.position.set(0.29, 1.385, zc); phone.rotation.z = -0.28;
+  const body = mesh(new RoundedBoxGeometry(0.009, 0.155, 0.076, 2, 0.003), M.gearBody);
+  const clamp = boxB(B(-0.008, 0.008, -0.02, 0.02, -0.044, 0.044), M.steel, { uv: false });
+  phone.add(body, clamp);
+  phone.position.set(x + 0.012, 1.285, zc); phone.rotation.z = -0.12;
   g.add(phone);
 }
 
@@ -629,7 +666,7 @@ function buildRecords(g, it, { M }) {
       const lean = (ti * 7) % 3 === 0 ? 0.02 : 0;
       const recM = M.recordsA[ti % M.recordsA.length];
       const blk = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.315, cube - 0.012 - lean), [M.paperWhite, recM, M.vinylStack, M.vinylStack, M.paperWhite, M.paperWhite]);
-      blk.position.set(b.x1 - 0.165, y0 + 0.1575, z0 + (cube - lean) / 2);
+      blk.position.set(b.x0 + 0.02 + 0.155, y0 + 0.1575, z0 + (cube - lean) / 2);
       blk.castShadow = blk.receiveShadow = true;
       g.add(blk);
       ti++;
@@ -639,10 +676,11 @@ function buildRecords(g, it, { M }) {
 
 function buildAmp(g, it, { M }) {
   const b = it.box;
-  const a = new THREE.Mesh(new THREE.BoxGeometry(b.x1 - b.x0, b.y1 - b.y0 - 0.01, b.z1 - b.z0), [M.alu, M.amp, M.alu, M.alu, M.alu, M.alu]);
-  a.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 + 0.005, (b.z0 + b.z1) / 2);
-  a.castShadow = a.receiveShadow = true;
-  g.add(a);
+  // walnut case with a brushed silver face, like the mockup's amplifier
+  g.add(boxB(B(b.x0, b.x1, b.y0 + 0.01, b.y1, b.z0, b.z1), M.walnut, { grain: 'z' }));
+  const face = wallPlane(b.z1 - b.z0 - 0.004, b.y1 - b.y0 - 0.014, M.amp, '-x', { cast: false });
+  face.position.set(b.x0 - 0.0015, (b.y0 + b.y1) / 2 + 0.005, (b.z0 + b.z1) / 2);
+  g.add(face);
   for (const [x, z] of [[b.x0 + 0.04, b.z0 + 0.04], [b.x0 + 0.04, b.z1 - 0.04], [b.x1 - 0.04, b.z0 + 0.04], [b.x1 - 0.04, b.z1 - 0.04]]) {
     const f = cyl(0.016, 0.016, 0.01, M.rubber, 12); f.position.set(x, b.y0 + 0.005, z); g.add(f);
   }
@@ -664,7 +702,9 @@ function buildNeon(g, it, ctx) {
   back.position.set(R.width - 0.012, yc, zc);
   const sign = wallPlane(w, h, M.neon, '-x', { cast: false, receive: false });
   sign.position.set(R.width - 0.016, yc, zc);
-  g.add(back, sign);
+  const core = wallPlane(w, h, M.neonCore, '-x', { cast: false, receive: false });
+  core.position.set(R.width - 0.017, yc, zc);
+  g.add(back, sign, core);
   for (const [dz, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(rod(V3(R.width, yc + dy * (h / 2 + 0.005), zc + dz * (w / 2 + 0.005)), V3(R.width - 0.012, yc + dy * (h / 2 + 0.005), zc + dz * (w / 2 + 0.005)), 0.004, M.alu, 8, { cast: false }));
   const l = new THREE.RectAreaLight(0xffb060, 1, w, h);
   orientRect(l, V3(-1, 0, 0), V3(0, 0, 1)); l.position.set(R.width - 0.02, yc, zc);
@@ -676,10 +716,7 @@ function buildHooks(g, it, { M }) {
   const b = it.box, W = R.width;
   g.add(boxB(B(W - 0.022, W, 1.585, 1.655, b.z0, b.z1), M.walnut, { grain: 'z' }));
   const hz = [0, 1, 2, 3, 4].map((k) => b.z0 + 0.06 + k * 0.12);
-  for (const z of hz) {
-    g.add(rod(V3(W - 0.022, 1.62, z), V3(W - 0.075, 1.645, z), 0.006, M.brass, 10));
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.009, 12, 8), M.brass); tip.position.set(W - 0.077, 1.648, z); tip.castShadow = true; g.add(tip);
-  }
+  for (const z of hz) g.add(brassHook(M, W - 0.022, 1.615, z));
   // brown suede jacket on hook 2, canvas tote on hook 5
   g.add(coat(M.suede, V3(W - 0.11, 1.64, hz[1]), 0.42, 0.78, 0.09));
   const tote = new THREE.Group();
@@ -689,6 +726,22 @@ function buildHooks(g, it, { M }) {
   tote.add(bag, strap, strap2);
   tote.position.set(W - 0.06, 1.65, hz[4] - 0.01); tote.rotation.x = 0.03;
   g.add(tote);
+}
+// Classic brass double coat hook: round rose on the rail, a tall upper arm and a short lower arm, ball ends.
+function brassHook(M, wx, y, z) {
+  const g = new THREE.Group();
+  const P = (u, v) => V3(wx - u, y + v, z);
+  const arm = (pts, r) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map(([u, v]) => P(u, v)));
+    g.add(mesh(new THREE.TubeGeometry(curve, 24, r, 8, false), M.brass));
+    const end = new THREE.Mesh(new THREE.SphereGeometry(r * 1.9, 14, 10), M.brass);
+    end.position.copy(curve.getPoint(1)); end.castShadow = true; g.add(end);
+  };
+  arm([[0, 0], [0.02, 0.004], [0.04, 0.02], [0.052, 0.048], [0.05, 0.075]], 0.0052);
+  arm([[0, -0.004], [0.018, -0.018], [0.036, -0.03], [0.052, -0.026], [0.06, -0.01]], 0.0048);
+  const rose = cyl(0.017, 0.019, 0.007, M.brass, 20); rose.rotation.z = PI / 2; rose.position.copy(P(0.0035, -0.002));
+  g.add(rose);
+  return g;
 }
 function coat(mat, hook, wid, len, thick, tilt = 0.04) {
   // A jacket hanging from its loop: a draped body (narrow at the loop, sloped shoulders, soft vertical
@@ -757,13 +810,20 @@ function buildPlantShelf(g, it, ctx) {
   const b = it.box;
   g.add(boxB(B(b.x0, b.x1, b.y0, b.y1, b.z0, b.z1), M.walnut, { grain: 'z' }));
   const rect = { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y: b.y1 };
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < 7; k++) {
     const z = b.z0 + 0.1 + k * 0.28;
     const r = k % 2 ? 0.062 : 0.07;
     const pot = makePot(M, r, 0.12, k === 3 ? M.potBlack : M.terracotta);
     pot.position.set(b.x0 + 0.11, b.y1, z);
     g.add(pot);
-    g.add(trailingPlant(ctx, V3(b.x0 + 0.11, b.y1 + 0.11, z), r, rect, V3(-1, 0, 0), 4 + (k % 3), 0.35 + ((k * 37) % 5) * 0.13, 400 + k * 31));
+    // long trails at the two ends frame the posters; the three pots over the neon stay short so the sign shows (as in the mockups)
+    const trail = k === 0 || k === 6 ? 1.0 + (k ? 0.1 : 0) : k === 1 ? 0.5 : 0.18 + (k % 2) * 0.06;
+    // no cast shadows: right against the wall the vines printed hard leaf stencils the mockups do not have
+    // the two end pots throw their vines outwards, away from the neon, as in the mockups
+    const away = k === 0 ? V3(-1, 0, -0.9).normalize() : k === 6 ? V3(-1, 0, 0.9).normalize() : V3(-1, 0, 0);
+    const tp = trailingPlant(ctx, V3(b.x0 + 0.11, b.y1 + 0.11, z), r, rect, away, 8 + (k % 3), trail, 400 + k * 31);
+    tp.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    g.add(tp);
   }
 }
 
@@ -781,6 +841,15 @@ function makePot(M, r, h, mat) {
 }
 
 const leafGeo = (() => { const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0); return g; })();
+// a leaf that arches back along its length and folds at the midrib (z is in metres: the leaf frame's normal axis is not scaled)
+function curvedLeaf(droop, fold) {
+  const g = new THREE.PlaneGeometry(1, 1, 4, 10); g.translate(0, 0.5, 0);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, -droop * y * y + fold * Math.abs(x) * 2); }
+  g.computeVertexNormals();
+  return g;
+}
+const paddleGeo = curvedLeaf(0.07, 0.03), monsteraGeo = curvedLeaf(0.035, 0.018);
 function leafMatrix(pos, dir, faceHint, len, aspect, out) {
   const Y = dir.clone().normalize();
   const Z = faceHint.clone().sub(Y.clone().multiplyScalar(faceHint.dot(Y)));
@@ -864,15 +933,15 @@ function trailingPlant(ctx, top, potR, rect, away, nVines, maxLen, seed) {
         : sideV.clone().add(V3(0, 0.45, 0)).add(tan.clone().multiplyScalar(0.3));
       const face = hanging ? away.clone().add(V3(0, 0.25, 0)) : V3(0, 1, 0).add(away.clone().multiplyScalar(0.3));
       const t = i / pts.length;
-      const size = 0.055 * (1.15 - t * 0.55) * (0.8 + rand() * 0.4);
+      const size = 0.082 * (1.15 - t * 0.5) * (0.8 + rand() * 0.4);
       leaves.push([p, ldir, face, size]);
     }
   }
   // crown of leaves over the pot
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 16; i++) {
     const a = rand() * PI * 2; const out = V3(Math.cos(a), 0, Math.sin(a));
     if (out.dot(away) < -0.2) out.add(away).normalize();
-    leaves.push([top.clone().addScaledVector(out, potR * 0.4), out.clone().multiplyScalar(0.8).add(V3(0, 0.55 + rand() * 0.3, 0)), V3(0, 1, 0).add(out.clone().multiplyScalar(0.5)), 0.06 + rand() * 0.025]);
+    leaves.push([top.clone().addScaledVector(out, potR * 0.4), out.clone().multiplyScalar(0.8).add(V3(0, 0.55 + rand() * 0.3, 0)), V3(0, 1, 0).add(out.clone().multiplyScalar(0.5)), 0.075 + rand() * 0.03]);
   }
   const im = new THREE.InstancedMesh(leafGeo, M.leaf, leaves.length);
   const m4 = new THREE.Matrix4();
@@ -896,10 +965,11 @@ function buildPlantItem(g, it, ctx) {
   const away = it.wall === 'records' ? V3(-1, 0, 0) : it.wall === 'window' ? V3(0.4, 0, 1).normalize() : V3(1, 0, 0);
   if (it.plant === 'trailing') {
     const rect = it.wall === 'records'
-      ? { x0: R.width - 0.39, x1: R.width, z0: 0.45, z1: 1.92, y: y0 }
+      ? { x0: R.width - 0.39, x1: R.width, z0: 0.70, z1: 1.92, y: y0 }
       : { x0: 0, x1: COUNTER.depth, z0: R.pier.z1, z1: R.length, y: y0 };
-    const towards = it.wall === 'records' ? V3(-1, 0, -0.5).normalize() : V3(1, 0, c.cz > 2 ? -0.6 : 0.6).normalize();
-    g.add(trailingPlant(ctx, top, r, rect, towards, 6, it.wall === 'records' ? 0.75 : 0.5, Math.round(c.cz * 1000)));
+    // the shelf-top pothos trails down the front, clear of the side table, so the table shows beside the bench
+    const towards = it.wall === 'records' ? V3(-1, 0, 0.35).normalize() : V3(1, 0, c.cz > 2 ? -0.6 : 0.6).normalize();
+    g.add(trailingPlant(ctx, top, r, rect, towards, 8, it.wall === 'records' ? 0.6 : 0.5, Math.round(c.cz * 1000)));
   } else if (it.plant === 'leafy') {
     g.add(leafyPlant(ctx, top, r, away.clone().add(V3(0, 0, 0.8)).normalize(), 77));
   } else if (it.plant === 'paddle') {
@@ -908,22 +978,23 @@ function buildPlantItem(g, it, ctx) {
 }
 
 function leafyPlant(ctx, top, r, away, seed) {
+  // Monstera: about nine big split leaves on arching stalks, held out and slightly up, like the mockup's counter plant.
   const { M } = ctx;
   const rand = rng(seed);
   const g = new THREE.Group();
-  const n = 8;
-  const im = new THREE.InstancedMesh(leafGeo, M.leaf, n);
+  const n = 9;
+  const im = new THREE.InstancedMesh(monsteraGeo, M.monstera, n);
   const m4 = new THREE.Matrix4();
   const stems = [];
   for (let i = 0; i < n; i++) {
     let a = (i / n) * PI * 2 + rand() * 0.5;
     let out = V3(Math.cos(a), 0, Math.sin(a));
     if (out.dot(away) < -0.1) out = out.add(away.clone().multiplyScalar(1.2)).normalize();
-    const hgt = 0.14 + rand() * 0.2;
-    const tip = top.clone().addScaledVector(out, 0.06 + rand() * 0.1).add(V3(0, hgt, 0));
-    stems.push(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(top.clone(), top.clone().add(V3(0, hgt * 0.7, 0)), tip), 6, 0.0035, 5, false));
-    const dir = out.clone().multiplyScalar(0.9).add(V3(0, 0.25 - rand() * 0.4, 0));
-    leafMatrix(tip, dir, V3(0, 1, 0).add(out.clone().multiplyScalar(0.3)), 0.15 + rand() * 0.09, 0.66, m4);
+    const hgt = 0.12 + rand() * 0.22;
+    const tip = top.clone().addScaledVector(out, 0.08 + rand() * 0.1).add(V3(0, hgt, 0));
+    stems.push(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(top.clone(), top.clone().add(V3(0, hgt * 0.8, 0)), tip), 6, 0.004, 5, false));
+    const dir = out.clone().multiplyScalar(0.95).add(V3(0, 0.35 - rand() * 0.45, 0));
+    leafMatrix(tip, dir, V3(0, 1, 0).add(out.clone().multiplyScalar(0.25)), 0.2 + rand() * 0.1, 0.92, m4);
     im.setMatrixAt(i, m4);
   }
   im.castShadow = true; im.receiveShadow = true; im.userData.noAO = true;
@@ -937,7 +1008,7 @@ function paddlePlant(ctx, top, r, away, seed) {
   const rand = rng(seed);
   const g = new THREE.Group();
   const n = 10;
-  const im = new THREE.InstancedMesh(leafGeo, M.paddle, n);
+  const im = new THREE.InstancedMesh(paddleGeo, M.paddle, n);
   const m4 = new THREE.Matrix4();
   const stems = [];
   const baseA = Math.atan2(away.z, away.x);
@@ -950,7 +1021,7 @@ function paddlePlant(ctx, top, r, away, seed) {
     stems.push(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(top.clone().addScaledVector(out, 0.02), top.clone().addScaledVector(out, 0.03).add(V3(0, hgt * 0.5, 0)), tip), 8, 0.0065, 6, false));
     const dir = out.clone().multiplyScalar(0.35 + rand() * 0.5).add(V3(0, 1, 0));
     const face = V3(-out.z, 0, out.x).multiplyScalar(rand() > 0.5 ? 1 : -1).add(out.clone().multiplyScalar(0.6));
-    leafMatrix(tip, dir, face, 0.38 + rand() * 0.16, 0.27, m4);
+    leafMatrix(tip, dir, face, 0.4 + rand() * 0.16, 0.33, m4);
     im.setMatrixAt(i, m4);
   }
   im.castShadow = true; im.receiveShadow = true; im.userData.noAO = true;
@@ -1034,7 +1105,7 @@ function buildLantern(g, it, ctx) {
 function buildDisco(g, it, ctx) {
   const { M } = ctx;
   const p = it.pos, r = it.r;
-  const ball = mesh(new THREE.SphereGeometry(r, 30, 20), M.mirror, { cast: false });
+  const ball = mesh(new THREE.SphereGeometry(r, 48, 32), M.mirror, { cast: false });
   ball.position.set(p.x, p.y, p.z);
   ball.name = 'mirrorball';
   g.add(ball);
@@ -1061,34 +1132,99 @@ function buildDisco(g, it, ctx) {
 }
 
 // ---------------------------------------------------------------- window end
+function cushionGeo(w, h, d, r, seed) {
+  // Subdivided rounded block with a soft crown, two worn seat dips and creases running in from the edges,
+  // so the light catches folds like the mockup's leather cushion. Vertex colours darken the creases.
+  let geo = new THREE.BoxGeometry(w, h, d, 240, 8, 40);
+  geo.deleteAttribute('normal'); geo.deleteAttribute('uv');
+  geo = mergeVertices(geo);
+  const pos = geo.attributes.position, n = pos.count;
+  const hx = w / 2, hy = h / 2, hz = d / 2, rand = rng(seed), clamp = THREE.MathUtils.clamp, ss = THREE.MathUtils.smoothstep;
+  const creases = [];
+  for (let i = 0; i < 12; i++) creases.push({ x: -hx + 0.05 + rand() * (w - 0.1), a: (rand() - 0.5) * 0.9, len: 0.05 + rand() * 0.12, dep: 0.001 + rand() * 0.0016, front: rand() > 0.25 });
+  const col = new Float32Array(n * 3);
+  const v = new THREE.Vector3(), q = new THREE.Vector3(), nr = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pos, i);
+    q.set(clamp(v.x, -hx + r, hx - r), clamp(v.y, -hy + r, hy - r), clamp(v.z, -hz + r, hz - r));
+    nr.subVectors(v, q); const l = nr.length();
+    if (l > 1e-6) { nr.divideScalar(l); v.copy(q).addScaledVector(nr, r); } else nr.set(0, 1, 0);
+    const up = (v.y + hy) / h, ex = v.x / hx, ez = v.z / hz;
+    let dy = 0.01 * (1 - ex ** 4) * (1 - ez ** 4);
+    for (const sx of [-0.24, 0.24]) dy -= 0.007 * Math.exp(-(((v.x - sx) / 0.17) ** 2) - (((v.z - 0.02) / 0.13) ** 2));
+    let c = 0;
+    for (const k of creases) {
+      const t = k.front ? hz - v.z : v.z + hz;
+      if (t > k.len + 0.03) continue;
+      const along = Math.max(0, t);
+      const dist = Math.abs(v.x - (k.x + along * Math.tan(k.a)));
+      c += k.dep * Math.exp(-((dist / 0.009) ** 2)) * (1 - ss(along, k.len * 0.5, k.len));
+    }
+    v.y += dy * up;
+    v.addScaledVector(nr, -c * up * up);
+    pos.setXYZ(i, v.x, v.y, v.z);
+    const shade = 1 - Math.min(0.16, c * 70) - 0.07 * (1 - up);
+    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = shade;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  // metric UVs unfolded over the rounded edges, so the leather grain wraps without smearing
+  const uv = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), drop = hy - y;
+    uv[i * 2] = x + Math.sign(x) * drop * ss(Math.abs(x), hx - r, hx);
+    uv[i * 2 + 1] = z + Math.sign(z) * drop * ss(Math.abs(z), hz - r, hz);
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
+}
+
+function trunk(M, x0, x1, z0, z1, h) {
+  // black travel trunk with metal edging, corner caps, two latches and a lock (the mockup's under-bench trunk)
+  const g = new THREE.Group(), t = 0.004, c = 0.045;
+  g.add(boxB(B(x0, x1, 0, h, z0, z1), M.trunk, { round: 0.008, uv: false }));
+  for (const y of [0.006, h * 0.64, h - 0.016]) g.add(boxB(B(x0 - t, x1 + t, y, y + 0.012, z1 - 0.012, z1 + t), M.alu, { uv: false, cast: false }));
+  for (const [cx, sx] of [[x0, 1], [x1, -1]]) for (const [cy, sy] of [[0, 1], [h, -1]]) for (const [cz, sz] of [[z0, 1], [z1, -1]]) {
+    const xa = cx - sx * t, xb = cx + sx * c, ya = cy === 0 ? 0 : cy + t, yb = cy + sy * c, za = cz - sz * t, zb = cz + sz * c;
+    g.add(boxB(B(Math.min(xa, xb), Math.max(xa, xb), Math.min(ya, yb), Math.max(ya, yb), Math.min(za, zb), Math.max(za, zb)), M.alu, { uv: false, cast: false }));
+  }
+  for (const xc of [x0 + (x1 - x0) * 0.24, x1 - (x1 - x0) * 0.24, (x0 + x1) / 2]) g.add(boxB(B(xc - 0.015, xc + 0.015, h * 0.55, h * 0.75, z1, z1 + 0.009), M.chrome, { uv: false, cast: false }));
+  return g;
+}
+
+function duffel(M, xc, zc, len, rad) {
+  // soft olive canvas holdall lying along the bench, with webbing straps round each end and two carry handles
+  const g = new THREE.Group();
+  const soft = new THREE.Group(); soft.scale.set(1, 0.85, 1.12); soft.position.set(xc, rad * 0.85, zc);
+  const body = mesh(new THREE.CapsuleGeometry(rad, len - 2 * rad, 8, 20), M.duffel); body.rotation.z = PI / 2; soft.add(body);
+  for (const s of [-1, 1]) { const band = mesh(new THREE.TorusGeometry(rad + 0.002, 0.005, 6, 28), M.strap, { cast: false }); band.rotation.y = PI / 2; band.position.x = s * len * 0.28; soft.add(band); }
+  g.add(soft);
+  for (const s of [-1, 1]) {
+    const hnd = mesh(new THREE.TorusGeometry(0.055, 0.007, 6, 18, PI), M.strap, { cast: false });
+    hnd.position.set(xc, rad * 1.7 - 0.004, zc + s * 0.03); hnd.rotation.x = s * 0.35;
+    g.add(hnd);
+  }
+  return g;
+}
+
 function buildBench(g, it, { M }) {
-  const b = it.box, oak = M.walnut;
-  const lw = 0.045, seatY = 0.40;
+  // light oak frame with a puffy creased cognac cushion; the storage sits on the floor underneath, as in the mockup
+  const b = it.box, oak = M.oak, lw = 0.042, seatY = 0.35, ch = 0.11;
   for (const x of [b.x0 + lw / 2, b.x1 - lw / 2]) for (const z of [b.z0 + lw / 2, b.z1 - lw / 2]) g.add(boxB(B(x - lw / 2, x + lw / 2, 0, seatY, z - lw / 2, z + lw / 2), oak));
-  g.add(boxB(B(b.x0, b.x1, seatY - 0.05, seatY, b.z0, b.z1), oak, { grain: 'x' }));
-  g.add(boxB(B(b.x0 + lw, b.x1 - lw, 0.07, 0.09, b.z0 + 0.01, b.z1 - 0.01), oak, { grain: 'x' }));
-  const cush = mesh(new RoundedBoxGeometry(b.x1 - b.x0 - 0.01, 0.065, b.z1 - b.z0 - 0.01, 3, 0.025), M.leather);
-  metricUV(cush.geometry, 'x');
-  cush.position.set((b.x0 + b.x1) / 2, seatY + 0.032, (b.z0 + b.z1) / 2);
+  for (const [z0, z1] of [[b.z0, b.z0 + 0.022], [b.z1 - 0.022, b.z1]]) g.add(boxB(B(b.x0, b.x1, seatY - 0.055, seatY, z0, z1), oak, { grain: 'x' }));
+  for (const [x0, x1] of [[b.x0, b.x0 + lw], [b.x1 - lw, b.x1]]) {
+    g.add(boxB(B(x0, x1, seatY - 0.055, seatY, b.z0, b.z1), oak, { grain: 'z' }));
+    g.add(boxB(B(x0 + 0.008, x1 - 0.008, 0.07, 0.095, b.z0 + lw, b.z1 - lw), oak, { grain: 'z' }));
+  }
+  g.add(boxB(B(b.x0 + lw, b.x1 - lw, seatY - 0.02, seatY - 0.006, b.z0 + 0.022, b.z1 - 0.022), oak, { grain: 'x' }));
+  const cush = mesh(cushionGeo(b.x1 - b.x0 - 0.006, ch, b.z1 - b.z0 - 0.006, 0.04, 17), M.cushion);
+  cush.position.set((b.x0 + b.x1) / 2, seatY + ch / 2, (b.z0 + b.z1) / 2);
   g.add(cush);
-  for (const t of [1 / 3, 2 / 3]) {
-    const x = b.x0 + (b.x1 - b.x0) * t;
-    g.add(boxB(B(x - 0.002, x + 0.002, seatY + 0.064, seatY + 0.066, b.z0 + 0.03, b.z1 - 0.03), M.ceramicBrown, { uv: false, cast: false }));
-  }
-  // storage underneath: flight case, olive bag, records
-  g.add(boxB(B(b.x0 + 0.08, b.x0 + 0.44, 0.09, 0.3, b.z0 + 0.05, b.z1 - 0.05), M.flightCase, { round: 0.01, uv: false }));
-  const bag = mesh(new THREE.CapsuleGeometry(0.1, 0.22, 6, 16), M.duffel); bag.rotation.z = PI / 2; bag.scale.set(1, 1, 1.25);
-  bag.position.set((b.x0 + b.x1) / 2 + 0.06, 0.19, (b.z0 + b.z1) / 2);
-  g.add(bag);
-  const recs = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.27, 0.3), [M.paperWhite, M.paperWhite, M.vinylStack, M.vinylStack, M.recordsA[3], M.paperWhite]);
-  recs.position.set(b.x1 - 0.2, 0.09 + 0.135, (b.z0 + b.z1) / 2 + 0.03); recs.castShadow = recs.receiveShadow = true;
+  g.add(trunk(M, b.x0 + 0.08, b.x0 + 0.41, b.z0 + 0.05, b.z1 - 0.035, 0.25));
+  g.add(duffel(M, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2 + 0.01, 0.38, 0.105));
+  const recs = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.28, 0.3), [M.paperWhite, M.paperWhite, M.vinylStack, M.vinylStack, M.recordsA[3], M.paperWhite]);
+  recs.position.set(b.x1 - 0.24, 0.14, (b.z0 + b.z1) / 2 + 0.02); recs.castShadow = recs.receiveShadow = true;
   g.add(recs);
-  // two linen cushions against the window
-  for (const [x, rot] of [[b.x0 + 0.22, 0.12], [b.x1 - 0.25, -0.1]]) {
-    const c = mesh(new RoundedBoxGeometry(0.36, 0.34, 0.1, 3, 0.045), M.linen);
-    c.position.set(x, seatY + 0.065 + 0.15, b.z0 + 0.08); c.rotation.set(-0.22, rot, 0);
-    g.add(c);
-  }
 }
 
 function buildSideTable(g, it, { M }) {
@@ -1108,13 +1244,19 @@ function buildSideTable(g, it, { M }) {
 function buildBlind(g, it, { M }) {
   const b = it.box, w = b.x1 - b.x0 - 0.06, z = -0.03;
   const drop = b.y1 - b.y0 - 0.04;
-  const fab = mesh(new THREE.PlaneGeometry(w, drop), M.linen);
+  const fab = mesh(new THREE.PlaneGeometry(w, drop), M.blind);
   const uv = fab.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * drop);
   fab.position.set((b.x0 + b.x1) / 2, b.y1 - 0.04 - drop / 2, z);
-  const roll = cyl(0.028, 0.028, w + 0.02, M.linen, 20); roll.rotation.z = PI / 2; roll.position.set((b.x0 + b.x1) / 2, b.y1 - 0.03, z - 0.005);
-  const bar = cyl(0.009, 0.009, w, M.walnut, 12); bar.rotation.z = PI / 2; bar.position.set((b.x0 + b.x1) / 2, b.y0 + 0.04, z + 0.003);
-  const pull = rod(V3((b.x0 + b.x1) / 2, b.y0 + 0.035, z + 0.006), V3((b.x0 + b.x1) / 2, b.y0 - 0.06, z + 0.01), 0.002, M.linen, 6);
-  g.add(fab, roll, bar, pull);
+  // woven bamboo blind, mostly rolled up: a fat roll at the bottom of the drop, tied with two cords
+  const roll = mesh(new THREE.CylinderGeometry(0.035, 0.035, w + 0.01, 24), M.blind);
+  const ruv = roll.geometry.attributes.uv; for (let i = 0; i < ruv.count; i++) ruv.setXY(i, ruv.getX(i) * 0.22, ruv.getY(i) * w);
+  roll.rotation.z = PI / 2; roll.position.set((b.x0 + b.x1) / 2, b.y0 + 0.035, z + 0.012);
+  const head = boxB(B(b.x0 + 0.02, b.x1 - 0.02, b.y1 - 0.045, b.y1 - 0.005, z - 0.012, z + 0.012), M.blind, { uv: false });
+  g.add(fab, roll, head);
+  for (const t of [0.22, 0.78]) {
+    const x = b.x0 + 0.03 + w * t;
+    g.add(rod(V3(x, b.y1 - 0.04, z + 0.014), V3(x, b.y0 + 0.0, z + 0.05), 0.002, M.linen, 6));
+  }
 }
 
 function buildRug(g, it, { M }) {
