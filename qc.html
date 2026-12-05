@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DJ rehearsal room QC board</title>
+<style>
+  :root { --ink: #f1ebe1; --mute: #b3a99c; --acc: #d9622b; --soft: #f2b48a; --bg: #171513; --card: #211e1b; --line: rgba(255,255,255,0.1); }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 70px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--soft); }
+  nav.bar { position: sticky; top: 0; z-index: 5; background: rgba(23, 21, 19, 0.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 10px 18px; }
+  nav.bar b { margin-right: 4px; }
+  nav.bar a { color: #f2c3a5; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+  nav.bar a.out { color: #fff; }
+  nav.bar .sp { flex: 1; }
+  main { max-width: 1800px; margin: 0 auto; padding: 22px 18px 60px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .lead { color: var(--mute); margin: 4px 0 6px; max-width: 900px; }
+  h2.part { font-size: 21px; margin: 40px 0 4px; padding-top: 12px; border-top: 2px solid var(--acc); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 14px 10px; margin: 16px 0; }
+  h3 { margin: 0 0 10px; font-size: 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h3 .n { background: var(--acc); color: #fff; border-radius: 6px; padding: 1px 8px; font-size: 15px; }
+  h3 .preset { color: var(--mute); font-weight: 600; font-size: 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  .pair a { display: block; }
+  .pair img { display: block; width: 100%; height: auto; border-radius: 4px; background: #000; }
+  .note { margin: 10px 2px 4px; }
+  .files { margin: 2px 2px 0; font-size: 13px; color: var(--mute); }
+  .files a { margin-left: 10px; }
+  .foot { margin-top: 30px; color: var(--mute); font-size: 13px; }
+  @media (max-width: 700px) { main { padding: 14px 8px 40px; } section { padding: 10px 8px 8px; } .pair { gap: 6px; } nav.bar { padding: 8px 10px; gap: 4px 10px; } }
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Sections">
+  <b>QC board</b>
+  <a href="#p1">1 Door</a>
+  <a href="#p2">2 Decks wall</a>
+  <a href="#p3">3 Close up</a>
+  <a href="#p4">4 Window</a>
+  <a href="#p5">5 Disco</a>
+  <a href="#p6">6 Records</a>
+  <a href="#p7">7 Late night</a>
+  <a href="#p8">8 Dollhouse</a>
+  <a href="#p9">9 Day</a>
+  <a href="#p10">10 Materials</a>
+  <a href="#p11">11 Your kit: door</a>
+  <a href="#p12">12 Your kit: wall</a>
+  <a href="#p13">13 Your kit: playing</a>
+  <span class="sp"></span>
+  <a class="out" href="index.html">Open the 3D room</a>
+  <a class="out" href="sizes.html">Sizes sheet</a>
+</nav>
+<main>
+  <h1>DJ rehearsal room: mockups next to the 3D room</h1>
+  <p class="lead">Left: the mockup. Right: the 3D room from the same spot. Click any picture to open it full size. Colours were measured from the mockups and matched.</p>
+<section id="p1">
+  <h3><span class="n">1</span> From the door <span class="preset">Evening</span></h3>
+  <div class="pair">
+    <a href="qc/m34-1.jpg" target="_blank" rel="noopener"><img src="qc/m34-1.jpg" width="1536" height="1024" loading="lazy" alt="Mockup: From the door"></a>
+    <a href="qc/r34-1.jpg" target="_blank" rel="noopener"><img src="qc/r34-1.jpg" width="1536" height="1024" loading="lazy" alt="3D room: From the door"></a>
+  </div>
+  <p class="note">Layout, olive wall, rug, lantern, record shelf and posters line up. The mockup has daylight outside; the evening preset is night outside.</p>
+  <p class="files">Full size: <a href="qc/m34-1.jpg" target="_blank" rel="noopener">mockup (1536 x 1024)</a> <a href="qc/r34-1.jpg" target="_blank" rel="noopener">3D room (1536 x 1024)</a></p>
+</section>
+<section id="p2">
+  <h3><span class="n">2</span> Decks wall, straight on <span class="preset">Evening</span></h3>
+  <div class="pair">
+    <a href="qc/m34-2.jpg" target="_blank" rel="noopener"><img src="qc/m34-2.jpg" width="1672" height="941" loading="lazy" alt="Mockup: Decks wall, straight on"></a>
+    <a href="qc/r34-2.jpg" target="_blank" rel="noopener"><img src="qc/r34-2.jpg" width="1672" height="941" loading="lazy" alt="3D room: Decks wall, straight on"></a>
+  </div>
+  <p class="note">Same kit order as the mockup: turntable, CDJ, mixer, CDJ, turntable. Speakers, lamps and the LED strip sit in the same places. This mockup is open under the counter; the others show mesh fronts, which the room uses.</p>
+  <p class="files">Full size: <a href="qc/m34-2.jpg" target="_blank" rel="noopener">mockup (1672 x 941)</a> <a href="qc/r34-2.jpg" target="_blank" rel="noopener">3D room (1672 x 941)</a></p>
+</section>
+<section id="p3">
+  <h3><span class="n">3</span> Turntable close up <span class="preset">Evening</span></h3>
+  <div class="pair">
+    <a href="qc/m34-3.jpg" target="_blank" rel="noopener"><img src="qc/m34-3.jpg" width="1536" height="1024" loading="lazy" alt="Mockup: Turntable close up"></a>
+    <a href="qc/r34-3.jpg" target="_blank" rel="noopener"><img src="qc/r34-3.jpg" width="1536" height="1024" loading="lazy" alt="3D room: Turntable close up"></a>
+  </div>
+  <p class="note">Mesh cage, LED line and bird of paradise match. The mockup lens is wider than any real camera, so this is the closest angle the real room allows.</p>
+  <p class="files">Full size: <a href="qc/m34-3.jpg" target="_blank" rel="noopener">mockup (1536 x 1024)</a> <a href="qc/r34-3.jpg" target="_blank" rel="noopener">3D room (1536 x 1024)</a></p>
+</section>
+<section id="p4">
+  <h3><span class="n">4</span> From the window to the door <span class="preset">Evening</span></h3>
+  <div class="pair">
+    <a href="qc/m34-0.jpg" target="_blank" rel="noopener"><img src="qc/m34-0.jpg" width="1536" height="1024" loading="lazy" alt="Mockup: From the window to the door"></a>
+    <a href="qc/r34-0.jpg" target="_blank" rel="noopener"><img src="qc/r34-0.jpg" width="1536" height="1024" loading="lazy" alt="3D room: From the window to the door"></a>
+  </div>
+  <p class="note">Door, speaker, record shelf, hooks and neon line up. The door colour and its exact spot are guesses until the room is measured.</p>
+  <p class="files">Full size: <a href="qc/m34-0.jpg" target="_blank" rel="noopener">mockup (1536 x 1024)</a> <a href="qc/r34-0.jpg" target="_blank" rel="noopener">3D room (1536 x 1024)</a></p>
+</section>
+<section id="p5">
+  <h3><span class="n">5</span> Window wall <span class="preset">Disco</span></h3>
+  <div class="pair">
+    <a href="qc/m35-1.jpg" target="_blank" rel="noopener"><img src="qc/m35-1.jpg" width="1122" height="1402" loading="lazy" alt="Mockup: Window wall"></a>
+    <a href="qc/r35-1.jpg" target="_blank" rel="noopener"><img src="qc/r35-1.jpg" width="1122" height="1402" loading="lazy" alt="3D room: Window wall"></a>
+  </div>
+  <p class="note">Mirror ball dots, bench, side table lamp and window match.</p>
+  <p class="files">Full size: <a href="qc/m35-1.jpg" target="_blank" rel="noopener">mockup (1122 x 1402)</a> <a href="qc/r35-1.jpg" target="_blank" rel="noopener">3D room (1122 x 1402)</a></p>
+</section>
+<section id="p6">
+  <h3><span class="n">6</span> Records wall <span class="preset">Evening</span></h3>
+  <div class="pair">
+    <a href="qc/m35-2.jpg" target="_blank" rel="noopener"><img src="qc/m35-2.jpg" width="941" height="1672" loading="lazy" alt="Mockup: Records wall"></a>
+    <a href="qc/r35-2.jpg" target="_blank" rel="noopener"><img src="qc/r35-2.jpg" width="941" height="1672" loading="lazy" alt="3D room: Records wall"></a>
+  </div>
+  <p class="note">Shelf, posters, neon and plant shelf match. Our camera sits a little higher, so the decks show in front.</p>
+  <p class="files">Full size: <a href="qc/m35-2.jpg" target="_blank" rel="noopener">mockup (941 x 1672)</a> <a href="qc/r35-2.jpg" target="_blank" rel="noopener">3D room (941 x 1672)</a></p>
+</section>
+<section id="p7">
+  <h3><span class="n">7</span> From the door, late night <span class="preset">Evening</span></h3>
+  <div class="pair">
+    <a href="qc/m35-3.jpg" target="_blank" rel="noopener"><img src="qc/m35-3.jpg" width="1536" height="1024" loading="lazy" alt="Mockup: From the door, late night"></a>
+    <a href="qc/r35-3.jpg" target="_blank" rel="noopener"><img src="qc/r35-3.jpg" width="1536" height="1024" loading="lazy" alt="3D room: From the door, late night"></a>
+  </div>
+  <p class="note">The mockup is darker and more orange than the evening preset. Disco mode is closest to this mood.</p>
+  <p class="files">Full size: <a href="qc/m35-3.jpg" target="_blank" rel="noopener">mockup (1536 x 1024)</a> <a href="qc/r35-3.jpg" target="_blank" rel="noopener">3D room (1536 x 1024)</a></p>
+</section>
+<section id="p8">
+  <h3><span class="n">8</span> The whole room from above <span class="preset">Day</span></h3>
+  <div class="pair">
+    <a href="qc/m35-4.jpg" target="_blank" rel="noopener"><img src="qc/m35-4.jpg" width="1448" height="1086" loading="lazy" alt="Mockup: The whole room from above"></a>
+    <a href="qc/r35-4.jpg" target="_blank" rel="noopener"><img src="qc/r35-4.jpg" width="1448" height="1086" loading="lazy" alt="3D room: The whole room from above"></a>
+  </div>
+  <p class="note">Layout matches. The mockup cuts the walls at an angle; ours cuts them straight.</p>
+  <p class="files">Full size: <a href="qc/m35-4.jpg" target="_blank" rel="noopener">mockup (1448 x 1086)</a> <a href="qc/r35-4.jpg" target="_blank" rel="noopener">3D room (1448 x 1086)</a></p>
+</section>
+<section id="p9">
+  <h3><span class="n">9</span> Window wall <span class="preset">Day</span></h3>
+  <div class="pair">
+    <a href="qc/m35-0.jpg" target="_blank" rel="noopener"><img src="qc/m35-0.jpg" width="1122" height="1402" loading="lazy" alt="Mockup: Window wall"></a>
+    <a href="qc/r35-0.jpg" target="_blank" rel="noopener"><img src="qc/r35-0.jpg" width="1122" height="1402" loading="lazy" alt="3D room: Window wall"></a>
+  </div>
+  <p class="note">Daylight, blind, bench and the small daytime mirror ball dots match. The mockup has low sun streaming in; ours is softer daylight.</p>
+  <p class="files">Full size: <a href="qc/m35-0.jpg" target="_blank" rel="noopener">mockup (1122 x 1402)</a> <a href="qc/r35-0.jpg" target="_blank" rel="noopener">3D room (1122 x 1402)</a></p>
+</section>
+<section id="p10">
+  <h3><span class="n">10</span> Material board <span class="preset">Plain daylight</span></h3>
+  <div class="pair">
+    <a href="qc/m35-5.jpg" target="_blank" rel="noopener"><img src="qc/m35-5.jpg" width="1254" height="1254" loading="lazy" alt="Mockup: Material board"></a>
+    <a href="qc/r35-5.jpg" target="_blank" rel="noopener"><img src="qc/r35-5.jpg" width="1254" height="1254" loading="lazy" alt="3D room: Material board"></a>
+  </div>
+  <p class="note">Ours is made from the 3D room&#x27;s own materials, laid on the counter oak. Close: oak, walnut, leather, green and cream paint, slate floor, terracotta, rug, pothos. Different: the room&#x27;s mesh is black (as in the room mockups), the hooks are brass pegs on a walnut rail, and the jacket fabric is darker than the rust swatch.</p>
+  <p class="files">Full size: <a href="qc/m35-5.jpg" target="_blank" rel="noopener">mockup (1254 x 1254)</a> <a href="qc/r35-5.jpg" target="_blank" rel="noopener">3D room (1254 x 1254)</a></p>
+</section>
+<h2 class="part" id="kit">Your ordered kit</h2>
+<p class="lead">Pairs 1 to 10 use the mockups' kit so they compare like for like. These three show the kit you ordered, next to the closest mockup.</p>
+<section id="p11">
+  <h3><span class="n">11</span> Your kit, from the door <span class="preset">Evening</span></h3>
+  <div class="pair">
+    <a href="qc/m34-1.jpg" target="_blank" rel="noopener"><img src="qc/m34-1.jpg" width="1536" height="1024" loading="lazy" alt="Mockup: Your kit, from the door"></a>
+    <a href="qc/ord-door.jpg" target="_blank" rel="noopener"><img src="qc/ord-door.jpg" width="1536" height="1024" loading="lazy" alt="3D room: Your kit, from the door"></a>
+  </div>
+  <p class="note">The same view with what you ordered: 2 CDJ-3000X and a DJM-V10. That leaves about 91 cm of free worktop at each end.</p>
+  <p class="files">Full size: <a href="qc/m34-1.jpg" target="_blank" rel="noopener">mockup (1536 x 1024)</a> <a href="qc/ord-door.jpg" target="_blank" rel="noopener">3D room (1536 x 1024)</a></p>
+</section>
+<section id="p12">
+  <h3><span class="n">12</span> Your kit, decks wall <span class="preset">Evening</span></h3>
+  <div class="pair">
+    <a href="qc/m34-2.jpg" target="_blank" rel="noopener"><img src="qc/m34-2.jpg" width="1672" height="941" loading="lazy" alt="Mockup: Your kit, decks wall"></a>
+    <a href="qc/ord-wall.jpg" target="_blank" rel="noopener"><img src="qc/ord-wall.jpg" width="1672" height="941" loading="lazy" alt="3D room: Your kit, decks wall"></a>
+  </div>
+  <p class="note">Your three units sit in the middle of the 3 m counter, 118 cm wide in total.</p>
+  <p class="files">Full size: <a href="qc/m34-2.jpg" target="_blank" rel="noopener">mockup (1672 x 941)</a> <a href="qc/ord-wall.jpg" target="_blank" rel="noopener">3D room (1672 x 941)</a></p>
+</section>
+<section id="p13">
+  <h3><span class="n">13</span> Your kit, where you stand to play <span class="preset">Evening</span></h3>
+  <div class="pair">
+    <a href="qc/m34-3.jpg" target="_blank" rel="noopener"><img src="qc/m34-3.jpg" width="1536" height="1024" loading="lazy" alt="Mockup: Your kit, where you stand to play"></a>
+    <a href="qc/ord-dj.jpg" target="_blank" rel="noopener"><img src="qc/ord-dj.jpg" width="1536" height="1024" loading="lazy" alt="3D room: Your kit, where you stand to play"></a>
+  </div>
+  <p class="note">What you see when you play. Deck tops sit at about 106 to 108 cm from the floor.</p>
+  <p class="files">Full size: <a href="qc/m34-3.jpg" target="_blank" rel="noopener">mockup (1536 x 1024)</a> <a href="qc/ord-dj.jpg" target="_blank" rel="noopener">3D room (1536 x 1024)</a></p>
+</section>
+  <p class="foot">Mockups: the 10 WhatsApp images from 5 Dec 2026. Renders: the 3D room, same file as the live page. <a href="index.html">Open the 3D room</a> <a href="sizes.html">Sizes sheet</a></p>
+</main>
+</body>
+</html>

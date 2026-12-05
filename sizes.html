@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DJ rehearsal room sizes</title>
+<style>
+  :root { --ink: #23201d; --mute: #6b635b; --line: #e4ddd3; --acc: #d9622b; --accd: #b0461a; --ok: #5f8f3e; --tight: #c98a12; --check: #3f78b5; --paper: #fff; }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 64px; }
+  body { margin: 0; background: #efebe5; color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accd); }
+
+  nav.bar { position: sticky; top: 0; z-index: 5; background: rgba(35, 32, 29, 0.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 10px 18px; }
+  nav.bar b { color: #fff; margin-right: 6px; }
+  nav.bar a { color: #f2c3a5; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  nav.bar a.home { color: #fff; margin-left: auto; }
+
+  main { max-width: 900px; margin: 18px auto 60px; background: var(--paper); padding: 34px 40px 40px; border-radius: 6px; box-shadow: 0 2px 18px rgba(0, 0, 0, 0.08); }
+  h1 { font-size: 27px; line-height: 1.15; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--mute); margin: 0 0 18px; }
+  h2 { font-size: 19px; margin: 30px 0 8px; padding-top: 6px; border-top: 2px solid var(--ink); }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  p { margin: 6px 0; }
+  .muted { color: var(--mute); }
+
+  .verdict { border: 2px solid var(--acc); border-radius: 8px; padding: 12px 16px; margin: 6px 0 4px; background: #fdf3ec; }
+  .verdict .big { font-size: 22px; font-weight: 800; color: var(--accd); margin: 0 0 4px; }
+  .verdict ul { margin: 4px 0 0; padding-left: 20px; }
+  .verdict li { margin: 3px 0; }
+
+  figure { margin: 10px 0 0; }
+  figure svg { display: block; margin: 0 auto; }
+  figcaption { color: var(--mute); font-size: 13px; margin-top: 6px; text-align: center; }
+  .key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 13px; color: var(--mute); margin-top: 6px; }
+  .key i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 12px; color: var(--mute); font-weight: 700; border-bottom: 2px solid var(--ink); padding: 6px 6px; vertical-align: bottom; }
+  td { border-bottom: 1px solid var(--line); padding: 6px 6px; vertical-align: top; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  th.gap { white-space: normal; line-height: 1.15; }
+  td.name b { display: block; }
+  td.name .buy { display: block; color: var(--mute); font-size: 12.5px; }
+  td.size { white-space: nowrap; font-weight: 700; }
+  td.src { font-size: 12px; color: var(--mute); white-space: nowrap; }
+  tr.group td { background: #f6f2ec; font-weight: 800; padding-top: 8px; border-bottom: 1px solid #d6cdc1; }
+  .room td:first-child { font-weight: 700; white-space: nowrap; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; padding: 2px 7px; border-radius: 5px; color: #fff; background: var(--ok); white-space: nowrap; }
+  .tag.tight { background: var(--tight); }
+  .tag.check { background: var(--check); }
+  .tag.no { background: #c0392b; }
+  .tag.meas { background: #8b8178; }
+  .tag.guess { background: var(--check); }
+  .checks td:nth-child(2) b { display: block; }
+  .checks .v { font-weight: 700; color: var(--accd); display: block; }
+  .note { font-size: 13px; color: var(--mute); margin-top: 6px; }
+  ul.src { padding-left: 20px; margin: 6px 0; }
+  ul.src li { margin: 4px 0; }
+  .foot { margin-top: 26px; font-size: 12.5px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 8px; }
+
+  /* drawings */
+  svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .d-wall { fill: #3b3733; }
+  .d-floor { fill: #f5f0e8; }
+  .d-room { fill: #fbf8f3; }
+  .d-glass { fill: #cfe0ea; }
+  .d-pane { stroke: #6f8a99; stroke-width: 0.7; }
+  .d-swing { fill: none; stroke: #8b8178; stroke-width: 0.6; stroke-dasharray: 2 1.6; }
+  .d-leaf { fill: #8a6a4a; }
+  .d-curve { stroke: #7d736a; stroke-width: 0.8; stroke-dasharray: 3.5 2.2; }
+  .d-counter { fill: #dcc09a; stroke: #8a6a4a; stroke-width: 0.6; }
+  .d-steel { fill: #45413d; }
+  .d-dash { fill: none; stroke: #6d655d; stroke-width: 0.65; stroke-dasharray: 2.6 1.8; }
+  .d-gear { fill: #d9622b; stroke: #8f3a14; stroke-width: 0.5; }
+  .d-gear-ghost { fill: none; stroke: #d9622b; stroke-width: 0.7; stroke-dasharray: 2.6 1.6; }
+  .d-gtext { fill: #fff; font-weight: 800; text-anchor: middle; }
+  .d-walnut { fill: #8c5d3c; stroke: #5b3a24; stroke-width: 0.6; }
+  .d-walnut-line { stroke: #5b3a24; stroke-width: 0.6; }
+  .d-oak { fill: #c99a62; stroke: #8a6a4a; stroke-width: 0.6; }
+  .d-rug { fill: #eccbbd; stroke: #b5583e; stroke-width: 0.9; }
+  .d-rug-in { fill: none; stroke: #c9765c; stroke-width: 0.6; }
+  .d-plant { fill: #a7cc93; stroke: #4f7a3d; stroke-width: 0.6; }
+  .d-vine { stroke: #4f7a3d; stroke-width: 0.7; fill: none; }
+  .d-lamp { fill: #b07a4f; stroke: #6b4428; stroke-width: 0.5; }
+  .d-lantern { fill: #f3a46a; stroke: #b8571d; stroke-width: 0.7; }
+  .d-ghost { fill: none; stroke: #a1978d; stroke-width: 0.6; stroke-dasharray: 2.6 1.8; }
+  .d-person { fill: #d9d3cb; stroke: #8b8178; stroke-width: 0.6; }
+  .d-arm { stroke: #c9c1b7; stroke-width: 6; stroke-linecap: round; fill: none; }
+  .d-mesh { fill: #2f2c29; }
+  .d-led { fill: #ffd28a; }
+  .d-cord { stroke: #6d655d; stroke-width: 0.6; }
+  .d-coats { fill: #cdbba5; stroke: #7d6a55; stroke-width: 0.6; }
+  .d-neon { fill: #ffb66e; }
+  .d-poster { fill: #4a4440; }
+  .dim line { stroke: var(--acc); stroke-width: 0.6; }
+  .dim line.tick { stroke-width: 0.9; }
+  .dim line.ext { stroke: #e8a07c; stroke-width: 0.4; }
+  .dim text { fill: var(--accd); font-size: 6.2px; font-weight: 800; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 2.4px; stroke-linejoin: round; }
+  .d-lbl { font-size: 6.2px; fill: #2b2724; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: rgba(255, 255, 255, 0.85); stroke-width: 2px; stroke-linejoin: round; }
+  .d-small { font-size: 5.1px; fill: #3f3a35; font-weight: 600; text-anchor: middle; paint-order: stroke; stroke: rgba(255, 255, 255, 0.8); stroke-width: 1.6px; stroke-linejoin: round; }
+  .d-walltext { font-size: 5.2px; fill: #efe9e0; font-weight: 800; letter-spacing: 0.5px; text-anchor: middle; }
+
+  @media screen { svg.scaled { width: 100% !important; height: auto !important; max-width: 760px; } }
+  @media (max-width: 640px) {
+    main { padding: 20px 14px 30px; margin: 0; border-radius: 0; }
+    nav.bar { padding: 8px 12px; gap: 4px 10px; }
+    table { font-size: 12.5px; }
+    td.src, th.src { display: none; }
+  }
+  @page { size: A4; margin: 11mm 11mm 12mm; }
+  @media print {
+    body { background: #fff; font-size: 10pt; }
+    nav.bar { display: none; }
+    main { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
+    h1 { font-size: 19pt; }
+    h2 { font-size: 13pt; margin-top: 14pt; break-after: avoid; }
+    .page-break { break-before: page; }
+    table { font-size: 8.4pt; }
+    th { font-size: 7.6pt; }
+    td.name .buy { font-size: 7.8pt; }
+    td.src { font-size: 7.4pt; }
+    table.items { table-layout: fixed; }
+    table.items td, table.items th { padding: 3px 4px; }
+    table.items td.name .buy { line-height: 1.3; }
+    table.items td.size { white-space: normal; }
+    tr, figure, .verdict { break-inside: avoid; }
+    thead { display: table-header-group; }
+    figcaption, .key, .note { font-size: 8pt; }
+    a { color: var(--ink); text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Sections">
+  <b>Sizes sheet</b>
+  <a href="#verdict">Verdict</a>
+  <a href="#plan">Plan</a>
+  <a href="#section">Section</a>
+  <a href="#decks">Decks on the counter</a>
+  <a href="#checks">Fit checks</a>
+  <a href="#room">Room</a>
+  <a href="#items">Every item</a>
+  <a href="#sources">Sources</a>
+  <a class="home" href="index.html">Open the 3D room</a>
+  <a href="qc.html">Mockups next to the 3D room</a>
+</nav>
+<main id="sheet"><p>Loading the sizes.</p></main>
+<script type="module" src="js/sheet.js"></script>
+</body>
+</html>

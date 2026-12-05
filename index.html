@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DJ rehearsal room 3D</title>
+<style>
+  :root {
+    --ink: #f2ecdf; --mute: #b8ae9f; --panel: rgba(22, 19, 17, 0.84); --line: rgba(255, 255, 255, 0.11);
+    --acc: #d9622b; --soft: #f2b48a; --ok: #8fbf6a; --tight: #e7b043; --check: #86b2e3;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0d0c; color: var(--ink);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  #c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; outline: none; }
+  .labels { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+  #bar { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 8px;
+    align-items: center; z-index: 5; pointer-events: none; }
+  #bar > * { pointer-events: auto; }
+  .brand { padding: 8px 12px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; }
+  .brand small { display: block; font-weight: 500; color: var(--mute); font-size: 11px; letter-spacing: 0; }
+  .seg { display: flex; padding: 3px; gap: 2px; }
+  .seg button { appearance: none; border: 0; background: transparent; color: var(--mute); font: inherit; font-weight: 650;
+    padding: 7px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .seg button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.06); }
+  .seg button.on { background: var(--acc); color: #fff; }
+  .spacer { flex: 1; pointer-events: none !important; }
+
+  #walkbar { position: fixed; left: 10px; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; z-index: 5; }
+  .eye { align-items: center; }
+  .eye span { padding: 0 8px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+  .eye button { font-size: 17px; line-height: 1; padding: 5px 12px; }
+
+  #card { position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: min(370px, calc(100vw - 24px));
+    padding: 14px 16px 12px; z-index: 6; max-height: 56vh; overflow: auto; }
+  #card h3 { margin: 0 0 2px; font-size: 16px; }
+  #card .sz { color: var(--soft); font-weight: 750; font-size: 19px; margin-bottom: 4px; }
+  #card p { margin: 7px 0; }
+  #card .where, #card .src { color: var(--mute); font-size: 13px; }
+  #card a { color: var(--soft); }
+  .close { appearance: none; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); color: var(--ink);
+    font: inherit; font-weight: 650; border-radius: 8px; padding: 6px 12px; cursor: pointer; margin-top: 4px; }
+
+  #checks { position: fixed; left: 12px; top: 64px; width: min(410px, calc(100vw - 24px)); max-height: calc(100vh - 140px);
+    overflow: auto; padding: 14px 16px; z-index: 6; }
+  #checks h3 { margin: 0 0 6px; font-size: 16px; }
+  #checks .room { margin: 0 0 6px; color: var(--ink); }
+  #checks .sum { margin: 0; color: var(--soft); font-weight: 700; }
+  #checks ul { list-style: none; margin: 8px 0 10px; padding: 0; }
+  #checks li { display: grid; grid-template-columns: 92px 1fr; column-gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+  #checks .tag { grid-row: span 3; align-self: start; justify-self: start; font-size: 11px; font-weight: 800; padding: 3px 8px;
+    border-radius: 6px; background: var(--ok); color: #15130f; text-transform: uppercase; letter-spacing: 0.03em; }
+  #checks li.tight .tag { background: var(--tight); }
+  #checks li.check .tag { background: var(--check); }
+  #checks li.no .tag { background: #e05a4f; color: #fff; }
+  #checks b { display: block; }
+  #checks .v { color: var(--soft); font-weight: 600; }
+  #checks .n { color: var(--mute); font-size: 13px; }
+  #checks .sheet { color: var(--soft); font-weight: 650; }
+
+  .lbl { pointer-events: auto; appearance: none; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+    background: rgba(18, 16, 14, 0.82); color: var(--ink); border-radius: 7px; padding: 3px 7px 4px; font: 650 11px/1.25 -apple-system, system-ui, sans-serif;
+    white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+  .lbl span { color: var(--soft); font-weight: 650; }
+  .lbl.gear { background: rgba(217, 98, 43, 0.92); }
+  .lbl.gear span { color: #fff; }
+  .dim { background: var(--acc); color: #fff; font: 750 11px/1 -apple-system, system-ui, sans-serif; padding: 4px 7px; border-radius: 6px; white-space: nowrap; }
+
+  #joy { position: fixed; left: 22px; bottom: 76px; width: 116px; height: 116px; border-radius: 50%; background: rgba(22, 19, 17, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.18); z-index: 5; touch-action: none; display: grid; place-items: center; }
+  #joy i { width: 48px; height: 48px; border-radius: 50%; background: rgba(242, 236, 223, 0.85); display: block; }
+
+  #hint { position: fixed; left: 50%; top: 42%; transform: translateX(-50%); padding: 9px 14px; border-radius: 10px; background: var(--panel);
+    border: 1px solid var(--line); z-index: 4; opacity: 0; transition: opacity 0.6s; pointer-events: none; text-align: center; max-width: calc(100vw - 40px); }
+  #hint.show { opacity: 1; }
+
+  #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; background: #0e0d0c; z-index: 20; transition: opacity 0.6s; text-align: center; }
+  #loading.done { opacity: 0; pointer-events: none; }
+  #loading .t { font-weight: 700; font-size: 16px; }
+  #loading .track { width: 240px; height: 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+  #bar-fill { width: 0; height: 100%; background: var(--acc); transition: width 0.2s; }
+
+  @media (max-width: 720px) {
+    .brand { display: none; }
+    .seg button { padding: 6px 8px; font-size: 13px; }
+    #checks { top: auto; bottom: 64px; max-height: 60vh; }
+    #card { max-height: 46vh; }
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+
+<div id="bar">
+  <div class="brand panel">DJ rehearsal room<small>Doppler, true size</small></div>
+  <div class="seg panel" data-k="view"><button data-v="walk">Walk</button><button data-v="orbit">Orbit</button><button data-v="plan">Plan</button></div>
+  <div class="seg panel" data-k="light"><button data-v="evening">Evening</button><button data-v="day">Day</button><button data-v="disco">Disco</button></div>
+  <div class="seg panel" data-k="gear"><button data-v="ordered">Ordered set</button><button data-v="mockup">Add turntables</button></div>
+  <div class="seg panel"><button id="bSizes">Sizes</button><button id="bChecks">Does it fit?</button></div>
+</div>
+
+<div id="walkbar" hidden>
+  <div class="seg panel">
+    <button data-p="door">From the door</button><button data-p="dj">DJ spot</button><button data-p="window">From the window</button><button data-p="records">Records wall</button>
+  </div>
+  <div class="seg panel eye"><button id="eyeDown" aria-label="Lower eye height">&minus;</button><span id="eyeVal">Eye height 165 cm</span><button id="eyeUp" aria-label="Raise eye height">+</button></div>
+</div>
+
+<div id="joy" hidden><i></i></div>
+<div id="card" class="panel" hidden></div>
+<div id="checks" class="panel" hidden></div>
+<div id="hint"></div>
+
+<div id="loading"><div class="t">Building the room</div><div class="track"><div id="bar-fill"></div></div></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
