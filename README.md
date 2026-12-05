@@ -1,16 +1,18 @@
-# DJ rehearsal room 3D, v2
+# DJ rehearsal room 3D, v3
 
-Walk around the DJ rehearsal room in your browser: https://frompaulxam-gif.github.io/dj-room-playable-v2/
+Walk around the DJ rehearsal room in your browser: https://frompaulxam-gif.github.io/dj-room-playable-v3/
 
-- Before and after (mockup, v1, v2): https://frompaulxam-gif.github.io/dj-room-playable-v2/qc.html
-- Sizes sheet: https://frompaulxam-gif.github.io/dj-room-playable-v2/sizes.html
+- Before and after (mockup, v2, v3): https://frompaulxam-gif.github.io/dj-room-playable-v3/qc.html
+- Sizes sheet, all in mm: https://frompaulxam-gif.github.io/dj-room-playable-v3/sizes.html
+- v2, kept as it was: https://frompaulxam-gif.github.io/dj-room-playable-v2/
 - v1, kept as it was: https://frompaulxam-gif.github.io/dj-room-playable-v1/
 
-What changed in v2, 5 Dec 2026:
+What changed in v3, 5 Dec 2026, from the client's messages:
 
-- The counter stops 40 cm short of the window pier. The bird of paradise stands in that gap, under the speaker. Counter is now 260 cm.
-- The leather bench runs the full width under the window, with a trunk, a bag and a records box under it.
-- 4 x CDJ-3000X and a DJM-V10 by default. The turntables only fit with 2 decks now.
-- Closer textures and lighting to the mockups: creased leather, lit CDJ pads, silver turntable feet, gold neon, a dark grey floor.
+- Every size is in mm: the sizes sheet, the PDF, the size labels in the 3D room and the eye height.
+- The DJ desk runs wall to wall along the decks wall, 3000 x 600 mm (to confirm). The plan measures that wall at 2997 mm, so measure before cutting.
+- No bird of paradise. The leather bench runs wall to wall under the window, 1905 mm, with no side table.
+- The default kit is 4 x CDJ-3000X, a DJM-V10 and 2 Technics SL-1200MK7. It fills the desk with 63 mm spare at each end, so there are no lamps or plants on the desk.
+- Still to confirm: what the 400 in "3000 x 600 x 400" means.
 
 Built with three.js.

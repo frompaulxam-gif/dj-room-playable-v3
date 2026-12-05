@@ -1141,7 +1141,9 @@ function cushionGeo(w, h, d, r, seed) {
   const pos = geo.attributes.position, n = pos.count;
   const hx = w / 2, hy = h / 2, hz = d / 2, rand = rng(seed), clamp = THREE.MathUtils.clamp, ss = THREE.MathUtils.smoothstep;
   const creases = [];
-  for (let i = 0; i < 12; i++) creases.push({ x: -hx + 0.05 + rand() * (w - 0.1), a: (rand() - 0.5) * 0.9, len: 0.05 + rand() * 0.12, dep: 0.001 + rand() * 0.0016, front: rand() > 0.25 });
+  const ns = Math.max(2, Math.round(w / 0.62)), sp = (w - 0.3) / ns; // one worn seat dip per sitter
+  const seats = Array.from({ length: ns }, (_, i) => (i - (ns - 1) / 2) * sp);
+  for (let i = 0, nc = Math.round(12 * Math.max(1, w / 1.4)); i < nc; i++) creases.push({ x: -hx + 0.05 + rand() * (w - 0.1), a: (rand() - 0.5) * 0.9, len: 0.05 + rand() * 0.12, dep: 0.001 + rand() * 0.0016, front: rand() > 0.25 });
   const col = new Float32Array(n * 3);
   const v = new THREE.Vector3(), q = new THREE.Vector3(), nr = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
@@ -1151,7 +1153,7 @@ function cushionGeo(w, h, d, r, seed) {
     if (l > 1e-6) { nr.divideScalar(l); v.copy(q).addScaledVector(nr, r); } else nr.set(0, 1, 0);
     const up = (v.y + hy) / h, ex = v.x / hx, ez = v.z / hz;
     let dy = 0.01 * (1 - ex ** 4) * (1 - ez ** 4);
-    for (const sx of [-0.24, 0.24]) dy -= 0.007 * Math.exp(-(((v.x - sx) / 0.17) ** 2) - (((v.z - 0.02) / 0.13) ** 2));
+    for (const sx of seats) dy -= 0.007 * Math.exp(-(((v.x - sx) / 0.17) ** 2) - (((v.z - 0.02) / 0.13) ** 2));
     let c = 0;
     for (const k of creases) {
       const t = k.front ? hz - v.z : v.z + hz;
@@ -1209,7 +1211,7 @@ function duffel(M, xc, zc, len, rad) {
 
 function buildBench(g, it, { M }) {
   // light oak frame with a puffy creased cognac cushion; the storage sits on the floor underneath, as in the mockup
-  const b = it.box, oak = M.oak, lw = 0.042, seatY = 0.35, ch = 0.11;
+  const b = { ...it.box, x0: it.box.x0 + 0.002, x1: it.box.x1 - 0.002 }, oak = M.oak, lw = 0.042, seatY = 0.35, ch = 0.11; // runs wall to wall, kept 2 mm off each wall
   for (const x of [b.x0 + lw / 2, b.x1 - lw / 2]) for (const z of [b.z0 + lw / 2, b.z1 - lw / 2]) g.add(boxB(B(x - lw / 2, x + lw / 2, 0, seatY, z - lw / 2, z + lw / 2), oak));
   for (const [z0, z1] of [[b.z0, b.z0 + 0.022], [b.z1 - 0.022, b.z1]]) g.add(boxB(B(b.x0, b.x1, seatY - 0.055, seatY, z0, z1), oak, { grain: 'x' }));
   for (const [x0, x1] of [[b.x0, b.x0 + lw], [b.x1 - lw, b.x1]]) {

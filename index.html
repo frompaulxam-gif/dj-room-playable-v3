@@ -55,7 +55,7 @@
   #checks .tag { grid-row: span 3; align-self: start; justify-self: start; font-size: 11px; font-weight: 800; padding: 3px 8px;
     border-radius: 6px; background: var(--ok); color: #15130f; text-transform: uppercase; letter-spacing: 0.03em; }
   #checks li.tight .tag { background: var(--tight); }
-  #checks li.check .tag { background: var(--check); }
+  #checks li.check .tag, #checks li.confirm .tag { background: var(--check); }
   #checks li.no .tag { background: #e05a4f; color: #fff; }
   #checks b { display: block; }
   #checks .v { color: var(--soft); font-weight: 600; }
@@ -111,7 +111,7 @@
   <div class="seg panel">
     <button data-p="door">From the door</button><button data-p="dj">DJ spot</button><button data-p="window">From the window</button><button data-p="records">Records wall</button>
   </div>
-  <div class="seg panel eye"><button id="eyeDown" aria-label="Lower eye height">&minus;</button><span id="eyeVal">Eye height 165 cm</span><button id="eyeUp" aria-label="Raise eye height">+</button></div>
+  <div class="seg panel eye"><button id="eyeDown" aria-label="Lower eye height">&minus;</button><span id="eyeVal">Eye height 1650 mm</span><button id="eyeUp" aria-label="Raise eye height">+</button></div>
 </div>
 
 <div id="joy" hidden><i></i></div>

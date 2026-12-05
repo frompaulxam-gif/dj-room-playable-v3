@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { ROOM, FLOOR, buildLayout, fmt, whereText, PRESETS } from './room.js';
+import { ROOM, FLOOR, COUNTER, buildLayout, fmt, whereText, PRESETS } from './room.js';
 import { loadTextures, makeCanvasTextures, makeMaterials, disco } from './assets.js';
 import { buildShell, buildContents, extraMaterials } from './build.js';
 
@@ -17,13 +17,12 @@ const W = ROOM.width, L = ROOM.length, H = ROOM.height;
 const CENTER = new THREE.Vector3(W / 2, 0.9, L / 2);
 
 // ------------------------------------------------------------------ state
-const S = { view: 'walk', light: 'evening', gear: 'four', sizes: false, checks: false, eye: 1.65, sizesByView: { walk: false, orbit: false, plan: true } };
+const S = { view: 'walk', light: 'evening', gear: 'fourtt', sizes: false, checks: false, eye: 1.65, sizesByView: { walk: false, orbit: false, plan: true } };
 (function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (['walk', 'orbit', 'plan'].includes(h.get('view'))) S.view = h.get('view');
   if (['evening', 'day', 'disco'].includes(h.get('light'))) S.light = h.get('light');
   if (PRESETS[h.get('gear')]) S.gear = h.get('gear');
-  if (S.gear === 'fourtt') S.gear = 'four'; // the full set no longer fits the shorter counter
   if (h.get('sizes') === '1') S.sizesByView[S.view] = true;
 })();
 function writeHash() {
@@ -55,8 +54,8 @@ const LIGHTS = {
 };
 
 const SHORT = {
-  counter: 'DJ counter', rack: 'Rack cabinet', records: 'Record shelf', bench: 'Bench', sidetable: 'Side table', rug: 'Rug',
-  plantshelf: 'Plant shelf', lantern: 'Lantern', disco: 'Mirror ball', hooks: 'Coat hooks', neon: 'Neon sign', bird: 'Bird of paradise',
+  counter: 'DJ desk', rack: 'Rack cabinet', records: 'Record shelf', bench: 'Bench', rug: 'Rug',
+  plantshelf: 'Plant shelf', lantern: 'Lantern', disco: 'Mirror ball', hooks: 'Coat hooks', neon: 'Neon sign',
   'speaker-window': 'Speaker', 'speaker-entrance': 'Speaker', door: 'Door', amp: 'Amp',
 };
 const gearShort = { cdj: 'CDJ-3000X', djm: 'DJM-V10', tt: 'SL-1200MK7' };
@@ -319,7 +318,7 @@ planCtl.enabled = false;
 const walk = { x: 1.5, z: 3.0, yaw: 0, pitch: -0.06, keys: new Set(), joy: { x: 0, y: 0 } };
 const WALK_PRESETS = {
   door: { x: 1.42, z: 3.12, yaw: 0.04, pitch: -0.1, label: 'From the door' },
-  dj: { x: 0.98, z: 2.08, yaw: Math.PI / 2, pitch: -0.5, label: 'DJ spot' },
+  dj: { x: 0.96, z: 1.88, yaw: Math.PI / 2, pitch: -0.5, label: 'DJ spot' },
   window: { x: 1.5, z: 0.75, yaw: Math.PI, pitch: -0.08, label: 'From the window' },
   records: { x: 1.0, z: 1.3, yaw: -Math.PI / 2 + 0.1, pitch: -0.08, label: 'Records wall' },
 };
@@ -399,7 +398,7 @@ function goPreset(k) {
 const MOUNT = { neon: 'records', hooks: 'records', plantshelf: 'records', 'speaker-window': 'pierFront', 'speaker-entrance': 'entrance',
   rules: 'entrance', blind: 'window', phone: 'decks', led: 'decks', door: 'entrance' };
 const mountOf = (id) => MOUNT[id] || (id.startsWith('poster') ? 'records' : null);
-const PLAN_LABELS = new Set(['counter', 'rack', 'records', 'bench', 'sidetable', 'rug', 'bird', 'hooks', 'door']);
+const PLAN_LABELS = new Set(['counter', 'rack', 'records', 'bench', 'rug', 'hooks', 'door']);
 function updateWallVisibility() {
   const cam = camera.position;
   const vis = {};
@@ -513,9 +512,7 @@ function buildLabels() {
     o.position.copy(top).add(new THREE.Vector3(0, it.gear ? 0.06 : 0.05, 0));
     if (it.id === 'rug') o.position.y = 0.02;
     if (it.id === 'counter') o.position.set(0.32, 0.97, layout.counter.z0 + 0.32);
-    if (it.id === 'sidetable') { o.position.z += 0.42; o.center.set(0.5, 0); }
-    if (it.id === 'bird') o.center.set(0.9, 1);
-    else if (it.id !== 'sidetable') o.center.set(0.5, 1);
+    o.center.set(0.5, 1);
     o.userData.item = it;
     labels.add(o);
   }
@@ -540,12 +537,13 @@ function dimLine(a, b, text, offset = new THREE.Vector3()) {
 }
 function buildDims() {
   const y = 0.012;
-  dimLine(new THREE.Vector3(0, y, -0.32), new THREE.Vector3(W, y, -0.32), '254 cm wide');
-  dimLine(new THREE.Vector3(W + 0.32, y, 0), new THREE.Vector3(W + 0.32, y, L), '338 cm long');
-  dimLine(new THREE.Vector3(0.62, y, 2.6), new THREE.Vector3(2.15, y, 2.6), '153 cm walkway');
-  dimLine(new THREE.Vector3(ROOM.door.x0, y, L + 0.3), new THREE.Vector3(ROOM.door.x1, y, L + 0.3), '81 cm door');
-  dimLine(new THREE.Vector3(ROOM.window.x0, y, -0.62), new THREE.Vector3(ROOM.window.x1, y, -0.62), '112 cm window');
-  dimLine(new THREE.Vector3(-0.3, 0, 0.4), new THREE.Vector3(-0.3, H, 0.4), '292 cm ceiling').forEach((o) => { o.userData.orbitOnly = true; });
+  const mm = fmt.mm, shelfX0 = W - 0.39;
+  dimLine(new THREE.Vector3(0, y, -0.32), new THREE.Vector3(W, y, -0.32), `${mm(W)} mm wide`);
+  dimLine(new THREE.Vector3(W + 0.32, y, 0), new THREE.Vector3(W + 0.32, y, L), `${mm(L)} mm long`);
+  dimLine(new THREE.Vector3(COUNTER.depth, y, 2.6), new THREE.Vector3(shelfX0, y, 2.6), `${mm(shelfX0 - COUNTER.depth)} mm walkway`);
+  dimLine(new THREE.Vector3(ROOM.door.x0, y, L + 0.3), new THREE.Vector3(ROOM.door.x1, y, L + 0.3), `${mm(ROOM.door.x1 - ROOM.door.x0)} mm door`);
+  dimLine(new THREE.Vector3(ROOM.window.x0, y, -0.62), new THREE.Vector3(ROOM.window.x1, y, -0.62), `${mm(ROOM.window.x1 - ROOM.window.x0)} mm window`);
+  dimLine(new THREE.Vector3(-0.3, 0, 0.4), new THREE.Vector3(-0.3, H, 0.4), `${mm(H)} mm ceiling`).forEach((o) => { o.userData.orbitOnly = true; });
 }
 
 function setSizes(on) {
@@ -601,28 +599,26 @@ function pickAt(cx, cy) {
 // ------------------------------------------------------------------ checks panel
 function renderChecks() {
   const el = $('#checks');
-  const counts = { ok: 0, tight: 0, check: 0, no: 0 };
+  const counts = { ok: 0, tight: 0, check: 0, no: 0, confirm: 0 };
   layout.checks.forEach((c) => { counts[c.ok] = (counts[c.ok] || 0) + 1; });
-  const word = { ok: 'Fits', tight: 'Tight', check: 'Measure', no: 'Does not fit' };
+  const word = { ok: 'Fits', tight: 'Tight', check: 'Measure', no: 'Does not fit', confirm: 'Confirm' };
   el.innerHTML = `
     <h3>Does it fit?</h3>
-    <p class="room">Room ${fmt.cm(W)} x ${fmt.cm(L)} cm. Flat ceiling ${fmt.cm(H)} cm, curving down to ${fmt.cm(ROOM.curveStart)} cm over the decks. ${layout.presetInfo.note}.</p>
-    <p class="sum">${counts.ok} fit, ${counts.tight || 0} tight, ${counts.check || 0} to measure on site.</p>
+    <p class="room">Room ${fmt.mm(W)} x ${fmt.mm(L)} mm. Flat ceiling ${fmt.mm(H)} mm, curving down to ${fmt.mm(ROOM.curveStart)} mm over the decks. ${layout.presetInfo.note}.</p>
+    <p class="sum">${counts.ok} fit, ${counts.tight || 0} tight, ${counts.check || 0} to measure on site${counts.confirm ? `, ${counts.confirm} to confirm` : ''}.</p>
     <ul>${layout.checks.map((c) => `<li class="${c.ok}"><span class="tag">${word[c.ok]}</span><b>${c.t}</b><span class="v">${c.v}</span><span class="n">${c.n}</span></li>`).join('')}</ul>
     <p><a class="sheet" href="sizes.html" target="_blank" rel="noopener">Open the printable sizes sheet</a><br>
     <a class="sheet" href="qc.html" target="_blank" rel="noopener">See the mockups next to the 3D room</a></p>`;
 }
 
 // ------------------------------------------------------------------ UI
-// Gear line-ups: 2 or 4 decks, with or without the 2 turntables.
-// 4 decks plus turntables needs 2.87 m and the counter is 2.60 m, so turntables only go with 2 decks.
-const GEAR_KEY = { 2: 'ordered', '2tt': 'mockup', 4: 'four', '4tt': 'four' };
+// Gear line-ups: 2 or 4 decks, with or without the 2 turntables. All of them fit on the 3 m desk.
+const GEAR_KEY = { 2: 'ordered', '2tt': 'mockup', 4: 'four', '4tt': 'fourtt' };
 function gearParts(g) { return { decks: g === 'four' || g === 'fourtt' ? '4' : '2', tt: g === 'mockup' || g === 'fourtt' }; }
 function syncGearUI() {
   const p = gearParts(S.gear);
   document.querySelectorAll('[data-k="decks"] button').forEach((x) => x.classList.toggle('on', x.dataset.v === p.decks));
   $('#bTT').classList.toggle('on', p.tt);
-  $('#bTT').disabled = p.decks === '4';
 }
 function setGear(g) {
   if (!g || g === S.gear) return;
@@ -696,7 +692,7 @@ function setupUI() {
 }
 function setEye(v) {
   S.eye = THREE.MathUtils.clamp(Math.round(v * 100) / 100, 1.4, 2.0);
-  $('#eyeVal').textContent = `Eye height ${Math.round(S.eye * 100)} cm`;
+  $('#eyeVal').textContent = `Eye height ${Math.round(S.eye * 1000)} mm`;
   if (S.view === 'walk') { applyWalkCam(); dirty = true; }
 }
 let hintTimer = null;

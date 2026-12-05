@@ -49,7 +49,7 @@
   .room td:first-child { font-weight: 700; white-space: nowrap; }
   .tag { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; padding: 2px 7px; border-radius: 5px; color: #fff; background: var(--ok); white-space: nowrap; }
   .tag.tight { background: var(--tight); }
-  .tag.check { background: var(--check); }
+  .tag.check, .tag.confirm { background: var(--check); }
   .tag.no { background: #c0392b; }
   .tag.meas { background: #8b8178; }
   .tag.guess { background: var(--check); }
@@ -131,6 +131,7 @@
     .verdict li { margin: 1pt 0; font-size: 9pt; line-height: 1.35; }
     h1 { margin-bottom: 2pt; }
     #plan { margin-top: 8pt; }
+    .foot { display: none; } /* the subtitle already says the numbers match the 3D room */
     h3 { break-after: avoid; }
     #decks { break-before: page; }
     #decks ~ figure svg:not(.scaled) { width: 86% !important; }
@@ -146,7 +147,7 @@
   <a href="#verdict">Verdict</a>
   <a href="#plan">Plan</a>
   <a href="#section">Section</a>
-  <a href="#decks">Decks on the counter</a>
+  <a href="#decks">Decks on the desk</a>
   <a href="#checks">Fit checks</a>
   <a href="#room">Room</a>
   <a href="#items">Every item</a>
