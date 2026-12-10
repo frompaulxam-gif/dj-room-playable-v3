@@ -210,8 +210,10 @@ async function init() {
   applyView(S.view, true);
   applyLight(S.light);
   $('#loading').classList.add('done');
-  setTimeout(() => $('#loading').remove(), 700);
-  if (S.view === 'walk') showHint();
+  setTimeout(() => {
+    $('#loading').remove();
+    if (S.view === 'walk') showHint();
+  }, 700);
   requestAnimationFrame(loop);
 }
 
@@ -695,12 +697,13 @@ function setEye(v) {
   $('#eyeVal').textContent = `Eye height ${Math.round(S.eye * 1000)} mm`;
   if (S.view === 'walk') { applyWalkCam(); dirty = true; }
 }
-let hintTimer = null;
 function showHint() {
   const h = $('#hint');
-  h.textContent = isTouch ? 'Drag to look around. Use the circle to walk. Tap anything for its size.' : 'Drag to look around. W A S D or the arrow keys to walk. Click anything for its size.';
+  h.textContent = isTouch
+    ? 'Joystick to move · Swipe to look'
+    : 'WASD to move · Drag to look';
   h.classList.add('show');
-  clearTimeout(hintTimer); hintTimer = setTimeout(() => h.classList.remove('show'), 6500);
+  setTimeout(() => h.classList.remove('show'), 1800);
 }
 
 function onResize() {
