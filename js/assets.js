@@ -20,8 +20,9 @@ export function loadTextures(renderer, onProgress) {
   };
   for (let i = 0; i < 7; i++) list['rec' + i] = [`records_${i}.jpg`, true];
   const tex = {};
-  return new Promise((resolve) => {
-    manager.onProgress = (_u, done, total) => onProgress && onProgress(done / total);
+  return new Promise((resolve, reject) => {
+    manager.onError = () => reject(new Error("Room texture unavailable"));
+    manager.onProgress = (_u, done, total) => onProgress && onProgress(done, total);
     manager.onLoad = () => resolve(tex);
     for (const [k, [file, srgb]] of Object.entries(list)) {
       tex[k] = loader.load('tex/' + file, (t) => {

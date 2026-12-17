@@ -9,7 +9,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { ROOM, FLOOR, COUNTER, buildLayout, fmt, whereText, PRESETS } from './room.js';
-import { loadTextures, makeCanvasTextures, makeMaterials, disco } from './assets.js';
+import { loadTextures, makeCanvasTextures, makeMaterials, disco } from './assets.js?v=radio1';
 import { buildShell, buildContents, extraMaterials } from './build.js';
 
 const $ = (s) => document.querySelector(s);
@@ -178,7 +178,7 @@ cubeCam.position.set(1.4, 1.45, 1.75);
 const pmrem = new THREE.PMREMGenerator(renderer);
 let envRT = null;
 
-function setProgress(p) { $('#bar-fill').style.width = Math.round(p * 100) + '%'; }
+function setProgress(done, total) { window.signalRoom('progress', done, total); }
 
 async function init() {
   const tex = await loadTextures(renderer, setProgress);
@@ -209,11 +209,11 @@ async function init() {
   setupUI();
   applyView(S.view, true);
   applyLight(S.light);
-  $('#loading').classList.add('done');
-  setTimeout(() => {
-    $('#loading').remove();
-    if (S.view === 'walk') showHint();
-  }, 700);
+  // Never expose an empty canvas while the first shaders compile.
+  render();
+  dirty = false;
+  window.signalRoom('ready');
+  if (S.view === 'walk') showHint();
   requestAnimationFrame(loop);
 }
 
@@ -793,5 +793,5 @@ window.dj = {
 
 init().catch((e) => {
   console.error(e);
-  $('#loading').innerHTML = `<p>Sorry, the room could not load: ${e.message}</p>`;
+  window.signalRoom('error');
 });

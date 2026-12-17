@@ -78,12 +78,6 @@
     border: 1px solid var(--line); z-index: 4; opacity: 0; transition: opacity 0.18s; pointer-events: none; text-align: center; width: max-content; max-width: calc(100vw - 40px); }
   #hint.show { opacity: 1; }
 
-  #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; background: #0e0d0c; z-index: 20; transition: opacity 0.6s; text-align: center; }
-  #loading.done { opacity: 0; pointer-events: none; }
-  #loading .t { font-weight: 700; font-size: 16px; }
-  #loading .track { width: 240px; height: 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
-  #bar-fill { width: 0; height: 100%; background: var(--acc); transition: width 0.2s; }
-
   @media (max-width: 720px) {
     .brand { display: none; }
     .seg button { padding: 6px 8px; font-size: 13px; }
@@ -91,9 +85,97 @@
     #card { max-height: 46vh; }
   }
 </style>
-<script type="importmap">
-{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+<script>
+// Start assets alongside the module. Slow links can use the smaller download even on fast hardware.
+{
+  const net = navigator.connection;
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const lite = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4 ||
+    (touch && (!navigator.deviceMemory || navigator.hardwareConcurrency <= 6)) ||
+    !!net?.saveData || /^(slow-2g|2g|3g)$/.test(net?.effectiveType) || net?.downlink < 1 || (net?.downlink < 2 && (touch || net.rtt >= 150));
+  const version = '8b0743405787';
+  const url = 'fast/' + (lite ? 'light' : 'studio') + '.bin?v=' + version;
+  window.roomBoot = {lite, version, pack:fetch(url).catch(() => null)};
+}
+{
+  const {lite,version} = window.roomBoot;
+  const preset = new URLSearchParams(location.hash.slice(1)).get('light');
+  const mode = ['day','disco'].includes(preset) ? preset : 'evening';
+  const link = document.createElement('link');
+  link.rel = 'preload';
+  link.as = 'image';
+  link.href = 'fast/' + (lite ? 'small-' : '') + mode + '.webp?v=' + version;
+  document.head.append(link);
+}
 </script>
+<style>/* Shared by the rehearsal room and the Doppler Studio Play dialog. */
+.radio-load {
+  --acid:#42ff25;
+  position:absolute; inset:0; z-index:20;
+  display:grid; place-items:center; overflow:auto;
+  background:radial-gradient(ellipse 65% 52% at 50% 51%, #101811 0%, #070907 55%, #030403 95%);
+  color:#fff; font:500 16px/1.4 "Helvetica Neue",Arial,sans-serif;
+  text-align:center;
+}
+.radio-load[hidden] { display:none }
+.radio-load .radio-face {
+  width:min(620px,84vw); padding:14px 0;
+  display:grid; justify-items:center; gap:clamp(24px,5.4vh,56px);
+}
+.radio-load img { display:block; width:min(285px,61vw); height:auto }
+.radio-load .radio-tuner { width:100%; color:var(--acid) }
+.radio-load .radio-display {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font:600 clamp(12px,1.3vw,13px)/1.3 "SFMono-Regular",Consolas,monospace;
+  text-transform:uppercase; letter-spacing:.08em; margin-top:14px;
+}
+.radio-load .radio-readout { color:#c2c9c2; font-weight:400 }
+.radio-load .radio-wave { position:relative; height:clamp(82px,14vh,138px) }
+.radio-load .radio-wave::before, .radio-load .radio-wave::after {
+  content:""; position:absolute; left:0; right:0; height:9px; top:0;
+  background:repeating-linear-gradient(90deg,#808980 0 1px,transparent 1px 10%) top left/100% 100% no-repeat,
+    repeating-linear-gradient(90deg,#414841 0 1px,transparent 1px 2%) top left/100% 4px no-repeat;
+  border-right:1px solid #808980;
+}
+.radio-load .radio-wave::after { top:auto; bottom:0; transform:scaleY(-1) }
+.radio-load .radio-wave svg { position:absolute; left:0; top:10%; width:100%; height:80%; overflow:visible }
+.radio-load .radio-lit { color:var(--acid); clip-path:inset(0 calc(100% - var(--tuned,0%)) 0 0) }
+.radio-load .radio-head {
+  position:absolute; top:-4px; bottom:-4px; width:2px; z-index:1;
+  left:var(--tuned,0%); background:currentColor; box-shadow:0 0 12px #43ff27ac;
+}
+.radio-load .radio-head::before { content:""; position:absolute; top:0; left:-5px; border:6px solid transparent; border-top:8px solid }
+.radio-load .radio-cue { color:#d3d6d2; font-size:clamp(14px,1.5vw,17px); margin:0 }
+.radio-load .radio-cue b { color:white; font-weight:bold }
+.radio-load button { cursor:pointer; color:black; background:var(--acid); border:0; font:700 15px/1 Arial,sans-serif; padding:15px 24px }
+.radio-load button[hidden] { display:none }
+.radio-load .radio-meter { display:inline-flex; height:1em; align-items:center; gap:2px; margin-right:9px; vertical-align:-.1em }
+.radio-load .radio-meter i { background:currentColor; height:100%; width:3px; transform:scaleY(.5) }
+.radio-load .radio-meter i:nth-child(2) { transform:scaleY(1); animation-delay:-.26s }
+.radio-load .radio-meter i:nth-child(3) { transform:scaleY(.7); animation-delay:-.13s }
+.radio-load .radio-meter i:nth-child(4) { animation-delay:-.35s }
+.radio-load .radio-scan { display:none }
+@media (prefers-reduced-motion:no-preference) {
+  .radio-load .radio-seek .radio-scan {
+    display:block; color:#8bff75;
+    mask-image:linear-gradient(90deg,transparent 31%,black 50%,transparent 69%);
+    mask-size:200% 100%; mask-repeat:no-repeat;
+    animation:radio-scan 1.8s ease-in-out infinite alternate;
+  }
+  .radio-load .radio-meter i { animation:radio-beat .43s ease-in-out infinite alternate }
+
+  .radio-load .radio-head { transition:left .16s linear }
+  .radio-load .radio-lit { transition:clip-path .16s linear }
+}
+@keyframes radio-beat { from { transform:scaleY(.25) } to { transform:scaleY(1) } }
+@keyframes radio-scan { from { mask-position:110% center } to { mask-position:-10% center } }
+@media (max-height:490px) {
+  .radio-load .radio-face { gap:15px; width:min(72vw,510px) }
+  .radio-load img { width:min(36vw,190px) }
+  .radio-load .radio-wave { height:clamp(44px,18vh,82px) }
+}
+</style>
+<link rel="modulepreload" href="fast/chunk-LZJEEVZC.js">
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
@@ -119,8 +201,125 @@
 <div id="checks" class="panel" hidden></div>
 <div id="hint" role="status"></div>
 
-<div id="loading"><div class="t">Building the room</div><div class="track"><div id="bar-fill"></div></div></div>
+<div id="loading" class="radio-load">Tuning in…</div>
+<script>
+// One display from initial navigation to first draw. Only texture callbacks move the needle.
+function radioLoader(root, logo, retry) {
+  const face = document.createElement('div');
+  face.className = 'radio-face radio-seek';
+  face.innerHTML = `
+    <img width="326" height="96" alt="Doppler Radio">
+    <div class="radio-tuner">
+      <div class="radio-wave" aria-hidden="true"><span class="radio-head"></span></div>
+      <div class="radio-display">
+        <span><span class="radio-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span role="status">Tuning in</span></span>
+        <span class="radio-readout">Leicester, UK</span>
+      </div>
+    </div>
+    <p class="radio-cue">Choose <b>DJ spot</b> to step behind the decks.</p>
+    <button type="button" hidden>Try again</button>`;
+  const find = selector => face.querySelector(selector);
+  find('img').src = logo;
+  const wave = find('.radio-wave');
+  const label = find('[role=status]');
+  const readout = find('.radio-readout');
+  const button = find('button');
+  button.onclick = retry;
+  // Fixed percussion envelope, independent of network speed. No audio or timers.
+  let path = '';
+  for (let i = 0; i < 160; i++) {
+    const beat = (i + 1) % 20;
+    const noise = Math.abs(Math.sin(17.17 * i * i + 3));
+    const amp = 7 + 33 * Math.exp(-beat / 6) + 14 * Math.sin(i * .21) ** 4 + 5 * Math.cos(i * .63);
+    const h = Math.min(49, Math.max(2, Math.round(amp * (.32 + noise * .74))));
+    path += 'M' + (i*4+2) + ' ' + (50-h) + 'v' + (h*2);
+  }
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 640 100');
+  svg.setAttribute('preserveAspectRatio','none');
+  const line = document.createElementNS(svg.namespaceURI,'path');
+  line.setAttribute('d',path);
+  line.setAttribute('stroke-width',2.6);
+  line.setAttribute('stroke','currentColor');
+  svg.append(line);
+  const lit = svg.cloneNode(true);
+  lit.classList.add('radio-lit');
+  svg.style.color = '#768076';
+  const scan = lit.cloneNode(true);
+  scan.setAttribute('class','radio-scan');
+  wave.append(svg, lit, scan);
+  root.replaceChildren(face);
+  root.hidden = false;
+  let last = 0;
+  let timer;
+  function warn() {
+    find('.radio-cue').textContent = 'Taking longer than usual. Keep waiting or try again.';
+    button.hidden = false;
+  }
+  function resetTimer() {
+    clearTimeout(timer);
+    timer = setTimeout(warn, 30000);
+  }
+  resetTimer();
+  return ({state, done, total}) => {
+    if (state === 'ready' || state === 'closed') {
+      clearTimeout(timer);
+      root.hidden = true;
+      root.replaceChildren();
+    } else if (state === 'error') {
+      clearTimeout(timer);
+      label.textContent = 'Signal lost';
+      readout.textContent = '';
+      find('.radio-cue').textContent = 'The room couldn’t load. Check your connection or WebGL support.';
+      button.hidden = false;
+    } else if (state === 'progress' && Number.isInteger(done) && Number.isInteger(total)
+        && total > 0 && done <= total && done / total > last) {
+      resetTimer();
+      last = done / total;
+      face.classList.remove('radio-seek');
+      wave.style.setProperty('--tuned', last * 100 + '%');
+      const title = done === total ? 'Finishing the room' : 'Building the room';
+      if (label.textContent !== title) label.textContent = title;
+      readout.textContent = done + ' / ' + total;
+    }
+  };
+}
 
-<script type="module" src="js/app.js?v=controls-tip"></script>
+</script>
+<script>
+  // Old hosts and direct visits use the local display. The new host owns it throughout.
+  const embedded = parent !== window && new URLSearchParams(location.search).get('radio') === '1';
+  const screenEl = document.getElementById('loading');
+  const display = embedded ? null : radioLoader(screenEl, 'radio.png', () => location.reload());
+  const controls = document.querySelectorAll('#bar, #walkbar, #c');
+  controls.forEach(el => el.inert = true);
+  let finished = false;
+  function signalRoom(state, done, total) {
+    if (finished) return;
+    const message = {type:'doppler-room-v1', state, done, total};
+    if (state === 'ready') {
+      controls.forEach(el => el.inert = false);
+      screenEl.hidden = true;
+    }
+    finished = state === 'ready' || state === 'error';
+    // Only public render state and asset counts. No page, visitor or session data.
+    if (embedded) parent.postMessage(message, '*');
+    else display(message);
+  }
+  window.signalRoom = signalRoom;
+  if (embedded) screenEl.hidden = true;
+  const failRoom = () => signalRoom('error');
+  window.addEventListener('error', failRoom);
+  document.getElementById('c').addEventListener('webglcontextlost', () => {
+    if (!finished) return failRoom();
+    // A lost context after entry must not leave a black canvas with live controls.
+    controls.forEach(el => el.inert = true);
+    const retryDisplay = radioLoader(screenEl, 'radio.png', () => location.reload());
+    screenEl.hidden = false;
+    retryDisplay({state:'error'});
+  });
+  signalRoom('connecting');
+</script>
+<script type="module" src="fast/room.js?v=8b0743405787" onerror="failRoom()"></script>
 </body>
 </html>
